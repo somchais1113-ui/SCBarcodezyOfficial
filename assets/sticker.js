@@ -68,6 +68,33 @@ function addCutSpotLayers(model){
  }
  walk(model,null);model.layers.push(...spots.values());
 }
+function addSmartRedLayer(m){
+ return StickerDiecut.tagRed(m,(tree,name)=>{
+  if(['DeviceRGB','DeviceCMYK','DeviceGray'].includes(name))return name;
+  const key=PDFLib.PDFName.of,def=tree.resources?.lookup(key('ColorSpace'))?.lookup(key(name));
+  const alias=String(def||'').replace(/^\//,'');
+  return ['DeviceRGB','DeviceCMYK','DeviceGray'].includes(alias)?alias:'unknown';
+ },(tree,name)=>{
+  const key=PDFLib.PDFName.of,def=tree.resources?.lookup(key('ExtGState'))?.lookup(key(name));
+  if(!def||typeof def.keys!=='function')return false;
+  // svg2pdf and other writers emit a fully opaque graphics state even for plain strokes.
+  // Accept only this restricted subset; never guess masks, transfer functions or blend modes.
+  const allowed=new Set(['/Type','/CA','/ca','/BM','/SMask']);
+  return def.keys().every(k=>{
+   const label=String(k),v=def.lookup(k);
+   if(!allowed.has(label))return false;
+   if(label==='/Type')return String(v)==='/ExtGState';
+   if(label==='/CA'||label==='/ca')return typeof v?.asNumber==='function'&&v.asNumber()===1;
+   if(label==='/BM')return String(v)==='/Normal';
+   if(label==='/SMask')return String(v)==='/None';
+   return false;
+  });
+ });
+}
+function resetSmartReview(){
+ $('smartReview').hidden=true;$('confirmCut').checked=false;$('smartInfo').textContent='';
+}
+function reviewRequired(){return !!master?.smartRed&&!$('confirmCut').checked;}
 async function pdfPage(bytes,index){
  const doc=await PDFLib.PDFDocument.load(bytes),task=pdfjsLib.getDocument({data:bytes.slice(),isEvalSupported:false,useWorkerFetch:false,BinaryDataFactory:CartonPDF.Resources});
  try{const pdf=await task.promise,pg=await pdf.getPage(index+1),m=CartonPDF.analyze(doc,doc.getPage(index));m.view=pg.getViewport({scale:1});m.pdfView=pg.view;return {m,count:doc.getPageCount()};}finally{await task.destroy();}
@@ -78,15 +105,15 @@ async function renderPdf(bytes,maxSide){
  const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(viewport.width));c.height=Math.max(1,Math.ceil(viewport.height));
  await pg.render({canvas:c,canvasContext:c.getContext('2d',{alpha:true}),viewport,background:'rgba(0,0,0,0)'}).promise;return c;}finally{await task.destroy();}
 }
-function invalidate(){$('cutInfo').textContent='';$('cutFile').disabled=true;job=null;master=null;update();}
+function invalidate(){resetSmartReview();$('cutInfo').textContent='';$('cutFile').disabled=true;job=null;master=null;update();}
 async function preparePDF(token,changePage){
  if(changePage){
   const {m,count}=await pdfPage(source.bytes,Number($('page').value||0));if(token!==revision)return;
-  addCutSpotLayers(m);source.model=m;const selected=$('page').value||'0';$('page').replaceChildren(...Array.from({length:count},(_,i)=>new Option('หน้า '+(i+1),String(i))));$('page').value=selected;
+  addCutSpotLayers(m);addSmartRedLayer(m);const preferredCut=StickerDiecut.preferred(m);source.model=m;const selected=$('page').value||'0';$('page').replaceChildren(...Array.from({length:count},(_,i)=>new Option('หน้า '+(i+1),String(i))));$('page').value=selected;
   $('cutLayer').replaceChildren(new Option('ไม่มี · ไฟล์กราฟิกอย่างเดียว',''),...m.layers.map(l=>new Option(l.label,l.id)));
-  $('artLayer').replaceChildren(new Option('ทุกเลเยอร์ ยกเว้นเส้นตัดที่เลือก',''),...m.layers.map(l=>new Option(l.label,l.id)));
-  $('artLayer').value=m.layers.find(l=>/^(art[ _-]*work|graphic)$/i.test(l.label))?.id||'';
-  $('cutLayer').value=m.layers.find(l=>/cutcontour|die?[\s_-]*cut|ไดคัท/i.test(l.label))?.id||m.layers.find(l=>l.id.startsWith('spot'))?.id||'';
+  $('artLayer').replaceChildren(new Option('ทุกเลเยอร์ ยกเว้นเส้นตัดที่เลือก',''),...m.layers.filter(l=>!l.id.startsWith('smart-')&&!l.id.startsWith('spot')).map(l=>new Option(l.label,l.id)));
+  $('artLayer').value=''; // retain all non-cut graphics, even those outside a named layer
+  $('cutLayer').value=preferredCut;
  }
  const m=source.model,id=$('cutLayer').value,cut=id?contours(m,id):null;
  const printID=$('artLayer').value;
@@ -94,7 +121,10 @@ async function preparePDF(token,changePage){
  const entries=m.entries.filter(e=>(!id||!e.tags.includes(id))&&(!printID||e.tags.includes(printID)));if(!entries.length)throw Error('หน้านี้ไม่มีกราฟิกพิมพ์นอกเลเยอร์เส้นตัด');
  const art=await CartonPDF.component(m,new Set(entries.map(e=>e.id))),img=await renderPdf(art,900);if(token!==revision)return;
  const width=m.view.width/K,height=m.view.height/K;
- master={art,img,width,height,cut,embeddedCut:!!cut,ppi:Math.min(...entries.map(e=>e.ppi).filter(Number.isFinite))};
+ master={art,img,width,height,cut,embeddedCut:!!cut,smartRed:id==='smart-red',ppi:Math.min(...entries.map(e=>e.ppi).filter(Number.isFinite))};
+ $('smartReview').hidden=!master.smartRed;$('confirmCut').checked=false;
+ $('smartInfo').textContent=cut?(master.smartRed?'ตรวจพบเส้นแดง '+cut.paths.filter(p=>p[0]==='Z').length+' วง · ตรวจกราฟิกและเส้นตัดก่อนยืนยัน': 'แยกเส้นตัดจาก '+(m.layers.find(l=>l.id===id)?.label||'Layer')+' สำเร็จ · '+cut.paths.filter(p=>p[0]==='Z').length+' วง'):(m.layers.some(l=>l.id==='smart-red')?'ยังไม่ได้เลือกเส้นแดงที่ตรวจพบ · เส้นแดงยังเป็นกราฟิกพิมพ์':'ไม่พบ Layer / Spot / Stroke สีแดงแบบเส้นปิด · ใช้รูปทรงที่กำหนดเอง');
+ if(master.smartRed)$('detailView').open=true;
  $('shape').options[3].disabled=!cut;$('shape').value=cut?'pdf':'rect';$('shape').disabled=!!cut;
  $('w').value=fmt(cut?.width||width);$('h').value=fmt(cut?.height||height);
  if(!cut)$('bleed').value=0;
@@ -109,7 +139,13 @@ async function openFile(file,bytes=null){
   if(/\.(ai|pdf)$/i.test(file.name)||file.type==='application/pdf'){
    source={bytes};$('page').replaceChildren();$('pdfOptions').hidden=false;await preparePDF(token,true);
   }else if(/\.svg$/i.test(file.name)){
-   const svg=await StickerSVG.read(file);if(token!==revision)return;master=svg;const cut=svg.cut;master.embeddedCut=!!cut;
+   const svg=await StickerSVG.read(file);if(token!==revision)return;
+   if(!svg.cut&&!svg.namedGraphic){
+    const {m}=await pdfPage(svg.art,0);if(token!==revision)return;
+    if(addSmartRedLayer(m)){source={bytes:svg.art};$('page').replaceChildren();$('pdfOptions').hidden=false;await preparePDF(token,true);if(token===revision)say('');return;}
+   }
+   master=svg;const cut=svg.cut;master.embeddedCut=!!cut;
+   $('smartInfo').textContent=cut?'แยกเส้นตัดจาก SVG Group สำเร็จ · '+cut.paths.filter(p=>p[0]==='Z').length+' วง':(svg.namedGraphic?'พบ SVG Group กราฟิก แต่ไม่พบ Group เส้นตัด · เพื่อป้องกันเส้นแดงในกราฟิก กรุณาแยก Group Aw-Dicut_100':'ไม่พบ SVG Group หรือเส้นแดงที่เข้าเงื่อนไข · ใช้รูปทรงที่กำหนดเอง');
    $('shape').disabled=!!cut;$('shape').options[3].disabled=!cut;$('shape').value=cut?'pdf':'rect';$('w').value=fmt(cut?.width||svg.width);$('h').value=fmt(cut?.height||svg.height);if(!cut)$('bleed').value=0;update();
   }else{
    if(!/\.(png|jpe?g)$/i.test(file.name))throw Error('รองรับ PDF, SVG, PNG และ JPG');
@@ -117,7 +153,7 @@ async function openFile(file,bytes=null){
    const jpg=bytes[0]===255&&bytes[1]===216;
    const png=[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v);
    if(!jpg&&!png)throw Error('ข้อมูลภาพต้องเป็น JPG หรือ PNG');
-   source=null;master={bytes,img,width:img.naturalWidth,height:img.naturalHeight,jpg,orientation:jpg?JpegOrientation.fromBytes(bytes):1};
+   source=null;master={bytes,img,width:img.naturalWidth,height:img.naturalHeight,jpg,orientation:jpg?JpegOrientation.fromBytes(bytes):1};$('smartInfo').textContent='ภาพ Raster: ไม่แยกเส้นแดงอัตโนมัติ กรุณาใช้ไฟล์เวกเตอร์หรือ SVG เส้นตัดแยก';
    $('w').value=50;$('h').value=fmt(50*master.height/master.width);$('shape').disabled=false;$('shape').value='rect';$('shape').options[3].disabled=true;update();
   }
   if(token===revision)say('');
@@ -220,32 +256,32 @@ function update(){
  try{job=layout();$('warning').textContent='';}catch(e){job=null;$('warning').textContent=e.message;}
  $('cutFile').disabled=!master;const j=job;pageIndex=j?Math.min(pageIndex,j.pages-1):0;
  $('prev').disabled=!j||!pageIndex;$('next').disabled=!j||pageIndex>=j.pages-1;
- for(const id of ['pdf','zip','ai','nativeAi','svg','jpg'])$(id).disabled=!j||exporting||readingCut===revision;
+ for(const id of ['pdf','zip','ai','nativeAi','svg','jpg'])$(id).disabled=!j||exporting||readingCut===revision||reviewRequired();
  $('summary').textContent=j?j.cols+' คอลัมน์ × '+j.rows+' แถว · '+j.cap.toLocaleString()+' ดวง/แผ่น · '+j.qty.toLocaleString()+' ดวง รวม '+j.pages.toLocaleString()+' แผ่น':'';
  $('pageInfo').value=j?'แผ่น '+(pageIndex+1)+' / '+j.pages+' · '+count(j,pageIndex)+' ดวง':'';
  const ppi=j&&(master.art?(master.ppi??NaN)*master.width/j.art[2]:master.img.naturalWidth*25.4/j.art[2]);
  $('quality').textContent=j?(Number.isFinite(ppi)?'ภาพที่ขนาดวางจริงประมาณ '+Math.round(ppi)+' ppi'+(ppi<300?' · ตรวจความคมต้นฉบับก่อนพิมพ์':''):master.reason||'PDF · เก็บเส้นและทรัพยากรต้นฉบับ'):'';
- cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{paint($('sheet'),job,pageIndex,$('showCut').checked);if($('detailView').open)drawUnit($('unit'),job);});
+ cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{paint($('sheet'),job,pageIndex,$('showCut').checked,$('showGraphic').checked);if($('detailView').open)drawUnit($('unit'),job);});
 }
 function drawUnit(canvas,j){
  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);
  if(!j)return;
  const scale=Math.min((canvas.width-30)/(j.w+2*j.b),(canvas.height-30)/(j.h+2*j.b));
- ctx.save();ctx.translate((canvas.width-j.w*scale)/2,(canvas.height-j.h*scale)/2);ctx.scale(scale,scale);ctx.beginPath();ctx.rect(-j.b,-j.b,j.w+2*j.b,j.h+2*j.b);ctx.clip();ctx.drawImage(master.img,...j.art);if($('showCut').checked){ctx.lineWidth=1.8/scale;ctx.strokeStyle='#e40775';ctx.stroke(new Path2D(svgD(j.path)));}ctx.restore();
+ ctx.save();ctx.translate((canvas.width-j.w*scale)/2,(canvas.height-j.h*scale)/2);ctx.scale(scale,scale);ctx.beginPath();ctx.rect(-j.b,-j.b,j.w+2*j.b,j.h+2*j.b);ctx.clip();if($('showGraphic').checked)ctx.drawImage(master.img,...j.art);if($('showCut').checked){ctx.lineWidth=1.8/scale;ctx.strokeStyle='#e40775';ctx.stroke(new Path2D(svgD(j.path)));}ctx.restore();
 }
-function paint(canvas,j,page,cut){
+function paint(canvas,j,page,cut,graphic=true){
  const ctx=canvas.getContext('2d'),scale=canvas.width/sheetMM;ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);if(!j)return;
  // Render one transparent tile at proof resolution, then repeat it as a pattern.
  const tile=document.createElement('canvas'),pw=j.dx+j.gap,ph=j.dy+j.gap;
  tile.width=Math.max(1,Math.ceil(pw*scale));tile.height=Math.max(1,Math.ceil(ph*scale));
  const t=tile.getContext('2d');t.scale(tile.width/pw,tile.height/ph);t.translate(j.b,j.b);
  if(j.rot){t.translate(j.h,0);t.rotate(Math.PI/2);}t.beginPath();t.rect(-j.b,-j.b,j.w+2*j.b,j.h+2*j.b);t.clip();
- t.drawImage(master.img,...j.art);if(cut){t.strokeStyle='#d51276';t.lineWidth=Math.max(.18,.85/scale);t.stroke(new Path2D(svgD(j.path)));}
+ if(graphic)t.drawImage(master.img,...j.art);if(cut){t.strokeStyle='#d51276';t.lineWidth=Math.max(.18,.85/scale);t.stroke(new Path2D(svgD(j.path)));}
  ctx.save();ctx.scale(scale,scale);ctx.translate(j.left-j.b,j.top-j.b);const pattern=ctx.createPattern(tile,'repeat');pattern.setTransform(new DOMMatrix().scale(pw/tile.width,ph/tile.height));ctx.fillStyle=pattern;
  const total=count(j,page),full=Math.floor(total/j.cols),tail=total%j.cols;
  ctx.fillRect(0,0,j.cols*pw,full*ph);if(tail)ctx.fillRect(0,full*ph,tail*pw,ph);ctx.restore();
 }
-for(const e of document.querySelectorAll('input[type=number],#qty,#spot,#rotate,#shape,#showCut'))e.addEventListener('input',()=>{if(e.id==='shape'){selectShape();return;}const cut=activeCut();if(cut&&(e.id==='w'||e.id==='h')&&e.validity.valid){const ratio=cut.width/cut.height;if(e.id==='w')$('h').value=fmt(n('w')/ratio);else $('w').value=fmt(n('h')*ratio);}update();});
+for(const e of document.querySelectorAll('input[type=number],#qty,#spot,#rotate,#shape,#showCut,#showGraphic,#confirmCut'))e.addEventListener('input',()=>{if(e.id==='shape'){selectShape();return;}const cut=activeCut();if(cut&&(e.id==='w'||e.id==='h')&&e.validity.valid){const ratio=cut.width/cut.height;if(e.id==='w')$('h').value=fmt(n('w')/ratio);else $('w').value=fmt(n('h')*ratio);}update();});
 $('prev').onclick=()=>{pageIndex--;update();};$('next').onclick=()=>{pageIndex++;update();};
 function rowsOn(j,total){
  const rows=[];for(let start=0;start<total;start+=j.cols)rows.push(Math.min(j.cols,total-start));return rows;
@@ -386,7 +422,7 @@ async function svgSheet(j,i){
  return new Blob(['<svg xmlns="'+NS+'" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="1000mm" height="1000mm" viewBox="0 0 1000 1000"><defs><clipPath id="edge"><rect x="'+(-j.b)+'" y="'+(-j.b)+'" width="'+(j.w+2*j.b)+'" height="'+(j.h+2*j.b)+'"/></clipPath><g id="graphic" clip-path="url(#edge)"><image x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" preserveAspectRatio="none" xlink:href="'+image+'"/></g><path id="knife" fill="none" stroke="#ff0090" stroke-width="'+(.25/K)+'" d="'+svgD(j.path)+'"/>',...defs,'</defs>',...groups,'</svg>'],{type:'image/svg+xml'});
 }
 async function exportJob(type){
- if(!job||exporting||readingCut===revision)return;const j=job,i=pageIndex,begin=performance.now();
+ if(!job||exporting||readingCut===revision||reviewRequired())return;const j=job,i=pageIndex,begin=performance.now();
  exporting=true;document.querySelector('main').inert=true;say('กำลังเตรียมไฟล์…');
  try{await new Promise(r=>setTimeout(r,30));let blob;
   const basename=$('filename').textContent.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|]/g,'_')||'Sticker';
