@@ -27,14 +27,17 @@ const StickerSVG=(()=>{
  async function read(file,onlyCut=false){
   const root=parse(await file.text()),size=StudioSourceImport.geometry(root,50);
   if(onlyCut)return {...size,cut:await cutOnly(root,size)};
-  let cut=null;const group=[...root.querySelectorAll('g')].find(g=>/^die?[ _-]*cut$|^cutcontour$/i.test(g.id));
+  let cut=null;const groups=[...root.querySelectorAll('g')].filter(g=>StickerDiecut.isCutName(g.id));
+  const topGroups=groups.filter(g=>!groups.some(other=>other!==g&&other.contains(g)));
+  if(topGroups.length>1)throw Error('พบหลาย SVG Group เส้นตัด กรุณารวมเป็น Aw-Dicut_100 Group เดียว');
+  const group=topGroups[0];
   if(group){
    const knife=root.cloneNode(true);const keep=knife.querySelector('[id="'+CSS.escape(group.id)+'"]');
    for(let node=keep;node!==knife;node=node.parentElement){for(const other of [...node.parentElement.children])if(other!==node&&other.localName!=='defs')other.remove();}
    cut=await cutOnly(knife,size);group.remove();
   }
   const art=await pdf(root,size),img=await renderPdf(art,900);
-  return {art,img,width:size.width,height:size.height,cut,reason:size.reason,svg:new XMLSerializer().serializeToString(root),ppi:root.querySelector('image')?null:Infinity};
+  return {art,img,width:size.width,height:size.height,cut,namedGraphic:[...root.querySelectorAll('g')].some(g=>StickerDiecut.isGraphicName(g.id)),reason:size.reason,svg:new XMLSerializer().serializeToString(root),ppi:root.querySelector('image')?null:Infinity};
  }
  return {read};
 })();
