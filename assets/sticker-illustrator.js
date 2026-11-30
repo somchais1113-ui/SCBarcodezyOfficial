@@ -7,6 +7,11 @@ const StickerIllustrator = (() => {
     var suffix=1,sheet=0,pt=72/25.4;
     function namedFile(folder,name){return new File(folder.fullName+'/'+File.encode(name));}
     function sheetFile(i){var s=String(i);while(s.length<3)s='0'+s;return namedFile(output,job.name+'_Sheet-'+s+'.ai');}
+    function validateLayers(document) {
+      if(document.layers.length!==2||document.layers[0].name!=='Aw-Dicut_100'||document.layers[1].name!=='Aw-Graphic')throw Error('Native AI layer verification failed: expected Aw-Dicut_100 / Aw-Graphic');
+      if(!document.layers[0].visible||!document.layers[1].visible||document.layers[0].locked||document.layers[1].locked)throw Error('Native AI layer visibility/lock verification failed');
+      if(document.layers[0].groupItems.length===0&&document.layers[0].pathItems.length===0)throw Error('Native AI contains no die-cut paths');
+    }
     function addCuts(layer,board,total,ink) {
       var i,cmd,p,group,points=[],left=[],right=[],ring;
       function finish(){
@@ -72,15 +77,16 @@ const StickerIllustrator = (() => {
         if(spot.name!==job.spot||spot.colorType!==ColorModel.SPOT)throw Error('Spot name already used: '+job.spot);
         var ink=new SpotColor();ink.spot=spot;ink.tint=100;
         addCuts(die,board,spec.count,ink);
-        if(doc.layers.length!==2||doc.layers[0].name!=='Aw-Dicut_100'||doc.layers[1].name!=='Aw-Graphic')throw Error('Unexpected Illustrator layer order');
+        validateLayers(doc);
         doc.activeLayer=graphic;
         var options=new IllustratorSaveOptions();
         options.compatibility=Compatibility.ILLUSTRATOR16;options.pdfCompatible=true;options.embedLinkedFiles=true;
         var first=sheetFile(++sheet);
         doc.saveAs(first,options);doc.close(SaveOptions.DONOTSAVECHANGES);doc=null;
+        doc=app.open(first);validateLayers(doc);doc.close(SaveOptions.DONOTSAVECHANGES);doc=null;
         for(i=1;i<spec.copies;i++)if(!first.copy(sheetFile(++sheet).fsName))throw Error('Cannot copy repeated sheet '+sheet);
       }
-      alert('Saved '+sheet+' AI file(s) in '+output.fsName);
+      alert('Saved '+sheet+' native AI file(s) with 2 verified layers: Aw-Dicut_100 / Aw-Graphic.\n'+output.fsName);
     }catch(err){
       alert('Sticker Studio: '+err.message+(output?'\n'+output.fsName:''));
     }finally{
@@ -103,7 +109,7 @@ const StickerIllustrator = (() => {
       .replace(/[^\x20-\x7e]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
     const encoder=new TextEncoder();
     files.push({name:'Make-AI.jsx',data:encoder.encode('#target illustrator\n('+buildInIllustrator.toString()+')('+settings+');\n')});
-    files.push({name:'วิธีสร้างไฟล์ AI.txt',data:encoder.encode('แตก ZIP ทั้งโฟลเดอร์ แล้วเปิด Adobe Illustrator CS6 หรือ CC\r\nเลือก File > Scripts > Other Script... แล้วเลือก Make-AI.jsx\r\nโปรแกรมจะสร้าง .ai แยกทุกแผ่น ขนาด 1,000 × 1,000 มม. ในโฟลเดอร์ Illustrator ข้างสคริปต์\r\nAw-Dicut_100 อยู่ด้านบนและใช้ Spot '+spot+' ที่ Tint 100% ส่วน Aw-Graphic อยู่ด้านล่าง\r\nหากเปิดซ้ำจะสร้างโฟลเดอร์ใหม่ ทดสอบอ่าน Spot ใน RIP ก่อนตัดล็อตจริง\r\n')});
+    files.push({name:'วิธีสร้างไฟล์ AI.txt',data:encoder.encode('แตก ZIP ทั้งโฟลเดอร์ แล้วเปิด Adobe Illustrator CS6 หรือ CC\r\nเลือก File > Scripts > Other Script... แล้วเลือก Make-AI.jsx\r\nโปรแกรมจะสร้าง .ai แยกทุกแผ่น ขนาด 1,000 × 1,000 มม. ในโฟลเดอร์ Illustrator ข้างสคริปต์\r\nAw-Dicut_100 อยู่ด้านบนและใช้ Spot '+spot+' ที่ Tint 100% ส่วน Aw-Graphic อยู่ด้านล่าง\r\nสคริปต์เปิดไฟล์ AI ที่บันทึกแล้วซ้ำเพื่อตรวจชื่อและจำนวน Native Layers ก่อนรายงานสำเร็จ\r\nหากเปิดซ้ำจะสร้างโฟลเดอร์ใหม่ ทดสอบอ่าน Spot ใน RIP ก่อนตัดล็อตจริง\r\n')});
     return makeZip(files);
   }
   return {bundle};
