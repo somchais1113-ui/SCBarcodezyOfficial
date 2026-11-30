@@ -1,0 +1,25 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const code=fs.readFileSync(path.join(__dirname,'../assets/sticker-direct-ai.js'),'utf8');
+const bridge=fs.readFileSync(path.join(__dirname,'../assets/ai-bridge-mac.py.txt'),'utf8');
+const jsx=JSON.parse(bridge.match(/^JSX = (".*")$/m)[1]);
+new Function(jsx.replace(/^#target illustrator\n/,'').replace('__SC_JOB__','{}'));
+assert.match(jsx,/doc=app\.open\(out\);verify\(doc\)/);
+assert.match(jsx,/d\.layers\.length!==2/);
+assert.match(jsx,/Aw-Dicut_100/);assert.match(jsx,/Aw-Graphic/);
+assert.match(bridge,/HOST, PORT = "127\.0\.0\.1", 18743/);
+assert.match(bridge,/self\.headers\.get\("Origin"\)==self\.server\.allowed_origin/);
+const j={cap:50,qty:122,cols:5,dx:50,dy:30,gap:4,left:10,top:10,rot:false,w:50,h:30,path:[['M',0,0],['L',50,0],['L',50,30],['L',0,30],['Z']],spot:'CutContour'};
+const calls=[],req=[];
+const production=async(a,mode)=>{calls.push([a.qty,a.pages,mode]);return new Blob(['%PDF-'])};
+const fake=new Blob(['%PDF-test-only']);
+const make=fetch=>new Function('fetch','btoa','AbortController','setTimeout','clearTimeout',code+'\nreturn StickerDirectAI;')(fetch,s=>Buffer.from(s,'binary').toString('base64'),AbortController,setTimeout,clearTimeout);
+(async()=>{
+const client=make(async(url,opt)=>{req.push([url,JSON.parse(opt.body)]);return {ok:true,blob:async()=>fake}});
+for(const i of [0,1,2])assert.equal(await client.exportSheet(j,i,production),fake);
+assert.deepEqual(calls,[[50,1,'print'],[50,1,'print'],[22,1,'print']]);
+assert.equal(req[0][0],'http://127.0.0.1:18743/export');assert.equal(req[0][1].pdf,'JVBERi0=');assert.deepEqual(req[0][1].job.path,j.path);
+await assert.rejects(()=>client.exportSheet(j,3,production));
+await assert.rejects(()=>make(async()=>({ok:true,blob:async()=>new Blob(['bad'])})).exportSheet(j,0,production));
+console.log('Direct AI client contract passed (mock bridge, not Illustrator runtime)');
+})().catch(e=>{console.error(e);process.exitCode=1});

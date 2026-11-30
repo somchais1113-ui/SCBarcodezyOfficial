@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""SC Barcodezy local AI bridge, experimental. No remote data transfer."""
+import base64, binascii, json, math, os, pathlib, subprocess, sys, tempfile
+from http.server import HTTPServer, BaseHTTPRequestHandler
+from urllib.parse import urlparse
+
+HOST, PORT = "127.0.0.1", 18743
+MAX_BODY = 128 * 1024 * 1024
+JSX = "#target illustrator\n(function(job){\n  var root=File($.fileName).parent,doc=null,pt=72/25.4;\n  var prefs=app.preferences.PDFFileOptions,oldBox=prefs.pDFCropToBox,oldPage=prefs.pageToOpen,oldCoords=app.coordinateSystem,oldUI=app.userInteractionLevel;\n  function verify(d){\n    if(d.layers.length!==2||d.layers[0].name!=='Aw-Dicut_100'||d.layers[1].name!=='Aw-Graphic')throw Error('Incorrect native layer structure');\n    if(d.artboards.length!==1)throw Error('Expected one artboard');\n    var b=d.artboards[0].artboardRect;\n    if(Math.abs(b[2]-b[0]-1000*pt)>.1||Math.abs(b[1]-b[3]-1000*pt)>.1)throw Error('Artboard size mismatch');\n    if(!d.layers[0].visible||!d.layers[1].visible||d.layers[0].locked||d.layers[1].locked)throw Error('Layer visibility or lock mismatch');\n    var count=0,groups=d.layers[0].groupItems;\n    for(var i=0;i<groups.length;i++)count+=groups[i].pathItems.length;\n    var rings=0;for(var j=0;j<job.path.length;j++)if(job.path[j][0]==='Z')rings++;\n    if(count!==job.count*rings)throw Error('Cut path count mismatch: '+count);\n    if(d.layers[1].pageItems.length<1)throw Error('Graphic layer empty');\n    if(d.placedItems.length!==0)throw Error('Linked artwork not embedded');\n  }\n    function addCuts(layer,board,total,ink) {\n      var i,cmd,p,group,points=[],left=[],right=[],ring;\n      function finish(){\n        if(points.length>1&&Math.abs(points[0][0]-points[points.length-1][0])<.00001&&Math.abs(points[0][1]-points[points.length-1][1])<.00001){\n          left[0]=left.pop();points.pop();right.pop();\n        }\n        if(points.length<2)throw Error('Empty knife path');\n        ring=group.pathItems.add();ring.setEntirePath(points);ring.closed=true;\n        ring.filled=false;ring.stroked=true;ring.strokeColor=ink;ring.strokeWidth=.25;ring.strokeOverprint=true;\n        for(var k=0;k<points.length;k++){\n          if(left[k])ring.pathPoints[k].leftDirection=left[k];\n          if(right[k])ring.pathPoints[k].rightDirection=right[k];\n        }\n        points=[];left=[];right=[];\n      }\n      group=layer.groupItems.add();\n      function pos(x,y){\n        return [board[0]+pt*(job.left+(job.rot?job.h-y:x)),board[1]-pt*(job.top+(job.rot?x:y))];\n      }\n      for(i=0;i<job.path.length;i++){\n        cmd=job.path[i];\n        if(cmd[0]==='Z'){finish();continue;}\n        if(cmd[0]==='C'){\n          right[right.length-1]=pos(cmd[1],cmd[2]);p=pos(cmd[5],cmd[6]);left.push(pos(cmd[3],cmd[4]));\n        }else{p=pos(cmd[1],cmd[2]);left.push(null);}\n        points.push(p);right.push(null);\n      }\n      for(i=1;i<total;i++){\n        var copy=group.duplicate(layer,ElementPlacement.PLACEATEND);\n        copy.translate((i%job.cols)*(job.dx+job.gap)*pt,-Math.floor(i/job.cols)*(job.dy+job.gap)*pt);\n      }\n    }\n  try{\n    app.userInteractionLevel=UserInteractionLevel.DONTDISPLAYALERTS;\n    prefs.pDFCropToBox=PDFBoxType.PDFMEDIABOX;prefs.pageToOpen=1;\n    app.coordinateSystem=CoordinateSystem.DOCUMENTCOORDINATESYSTEM;\n    doc=app.open(new File(root.fullName+'/graphic.pdf'));\n    if(doc.layers.length!==1)throw Error('Expected one print-only layer; check PDF import');\n    if(doc.documentColorSpace!==DocumentColorSpace.CMYK)throw Error('PDF did not open in CMYK mode; verify source and Illustrator settings');\n    var board=doc.artboards[0].artboardRect,graphic=doc.layers[0];graphic.name='Aw-Graphic';graphic.locked=false;graphic.visible=true;\n    var die=doc.layers.add();die.name='Aw-Dicut_100';die.zOrder(ZOrderMethod.BRINGTOFRONT);die.locked=false;die.visible=true;\n    var spot;try{spot=doc.spots.getByName(job.spot);}catch(e){spot=null;}\n    if(!spot){spot=doc.spots.add();spot.name=job.spot;var c=new CMYKColor();c.cyan=0;c.magenta=100;c.yellow=0;c.black=0;spot.colorType=ColorModel.SPOT;spot.color=c;}\n    if(spot.name!==job.spot||spot.colorType!==ColorModel.SPOT)throw Error('Spot name conflict');\n    var ink=new SpotColor();ink.spot=spot;ink.tint=100;\n    addCuts(die,board,job.count,ink);\n    for(var i=doc.placedItems.length-1;i>=0;i--)doc.placedItems[i].embed();\n    verify(doc);doc.activeLayer=graphic;\n    var options=new IllustratorSaveOptions();options.pdfCompatible=true;options.embedLinkedFiles=true;\n    var out=new File(root.fullName+'/result.ai');\n    doc.saveAs(out,options);doc.close(SaveOptions.DONOTSAVECHANGES);doc=null;\n    doc=app.open(out);verify(doc);doc.close(SaveOptions.DONOTSAVECHANGES);doc=null;\n    var status=new File(root.fullName+'/verified.txt');if(!status.open('w'))throw Error('Cannot write verification');status.write('OK');status.close();\n    return 'OK';\n  }finally{\n    if(doc)doc.close(SaveOptions.DONOTSAVECHANGES);\n    prefs.pDFCropToBox=oldBox;prefs.pageToOpen=oldPage;app.coordinateSystem=oldCoords;app.userInteractionLevel=oldUI;\n  }\n})(__SC_JOB__);\n"
+APPLE = '''on run argv
+  tell application id "com.adobe.illustrator"
+    do javascript file (POSIX file (item 1 of argv))
+  end tell
+end run'''
+
+def validate_job(job):
+    fields = {"count","cols","dx","dy","gap","left","top","rot","w","h","path","spot"}
+    if not isinstance(job, dict) or set(job) != fields:
+        raise ValueError("Invalid job fields")
+    for k in ("count","cols"):
+        if type(job[k]) is not int or not 1 <= job[k] <= 10000:
+            raise ValueError("Invalid "+k)
+    for k in ("dx","dy","w","h","gap","left","top"):
+        v=job[k]
+        if type(v) not in (int,float) or not math.isfinite(v) or not 0 <= v <= 1000:
+            raise ValueError("Invalid "+k)
+    if min(job["dx"],job["dy"],job["w"],job["h"]) <= 0 or type(job["rot"]) is not bool:
+        raise ValueError("Invalid geometry")
+    if abs(job["dx"]-(job["h"] if job["rot"] else job["w"])) > .001 or abs(job["dy"]-(job["w"] if job["rot"] else job["h"])) > .001:
+        raise ValueError("Rotation dimensions mismatch")
+    rows=math.ceil(job["count"]/job["cols"])
+    if job["left"]+min(job["cols"],job["count"])*(job["dx"]+job["gap"])-job["gap"]>1000.01 or job["top"]+rows*(job["dy"]+job["gap"])-job["gap"]>1000.01:
+        raise ValueError("Sheet exceeds 1000 mm")
+    spot=job["spot"]
+    if not isinstance(spot,str) or not 1<=len(spot)<=100 or any(ord(c)<32 or ord(c)>126 for c in spot) or spot.lower() in ("all","none","cyan","magenta","yellow","black"):
+        raise ValueError("Invalid spot name")
+    path=job["path"]
+    if not isinstance(path,list) or not 3<=len(path)<=10000 or len(path)*job["count"]>250000:
+        raise ValueError("Path complexity exceeds experimental limit")
+    opened=False; segments=0
+    for p in path:
+        if not isinstance(p,list) or not p or p[0] not in ("M","L","C","Z") or len(p)!={"M":3,"L":3,"C":7,"Z":1}[p[0]]:
+            raise ValueError("Invalid path operator")
+        if any(type(x) not in (int,float) or not math.isfinite(x) or abs(x)>2000 for x in p[1:]):
+            raise ValueError("Invalid path coordinate")
+        if p[0]=="M":
+            if opened: raise ValueError("Open subpath")
+            opened=True;segments=0
+        elif p[0]=="Z":
+            if not opened or segments<2: raise ValueError("Empty subpath")
+            opened=False
+        else:
+            if not opened: raise ValueError("Path must begin with M")
+            segments+=1
+    if opened: raise ValueError("Open cut path")
+    return job
+
+def generate(payload):
+    if not isinstance(payload,dict) or set(payload)!={"job","pdf"}:
+        raise ValueError("Invalid request")
+    job=validate_job(payload["job"])
+    try: pdf=base64.b64decode(payload["pdf"],validate=True)
+    except (ValueError,TypeError,binascii.Error): raise ValueError("Invalid PDF encoding")
+    if not pdf.startswith(b"%PDF-") or len(pdf)>90*1024*1024:
+        raise ValueError("Invalid or oversized print PDF")
+    with tempfile.TemporaryDirectory(prefix="scbarcodezy-ai-") as folder:
+        root=pathlib.Path(folder)
+        (root/"graphic.pdf").write_bytes(pdf)
+        script=root/"create.jsx"
+        script.write_text(JSX.replace("__SC_JOB__",json.dumps(job,ensure_ascii=True,allow_nan=False)),encoding="utf-8")
+        result=subprocess.run(["/usr/bin/osascript","-e",APPLE,str(script)],capture_output=True,text=True,timeout=240)
+        if result.returncode!=0:
+            raise RuntimeError("Illustrator automation failed: "+result.stderr.strip()[:400])
+        out=root/"result.ai"
+        verified=root/"verified.txt"
+        if not verified.is_file() or verified.read_text().strip()!="OK" or not out.is_file():
+            raise RuntimeError("Illustrator did not verify saved native file")
+        if out.stat().st_size>MAX_BODY: raise RuntimeError("Output too large")
+        data=out.read_bytes()
+        if not data.startswith(b"%PDF-"): raise RuntimeError("Native file is not PDF compatible")
+        return data
+
+def valid_origin(s):
+    p=urlparse(s)
+    return p.scheme=="https" and bool(p.hostname) and not p.username and not p.password and not p.path and not p.query and not p.fragment and p.port in (None,443) and p.netloc==p.hostname
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args): pass
+    def authorized(self):
+        return self.headers.get("Host")==f"{HOST}:{PORT}" and self.headers.get("Origin")==self.server.allowed_origin
+    def cors(self):
+        self.send_header("Access-Control-Allow-Origin",self.server.allowed_origin)
+        self.send_header("Vary","Origin")
+        self.send_header("Cache-Control","no-store")
+    def send_data(self,status,data,mime):
+        self.send_response(status);self.cors();self.send_header("Content-Type",mime);self.send_header("Content-Length",str(len(data)));self.end_headers();self.wfile.write(data)
+    def json_error(self,status,message):
+        self.send_data(status,json.dumps({"error":message},ensure_ascii=True).encode(),"application/json")
+    def do_OPTIONS(self):
+        if not self.authorized() or self.path!="/export": self.send_error(403);return
+        self.send_response(204);self.cors();self.send_header("Access-Control-Allow-Methods","POST, OPTIONS");self.send_header("Access-Control-Allow-Headers","Content-Type, X-SC-Bridge");self.send_header("Access-Control-Allow-Private-Network","true");self.send_header("Content-Length","0");self.end_headers()
+    def do_POST(self):
+        if not self.authorized() or self.path!="/export" or self.headers.get("X-SC-Bridge")!="1": self.send_error(403);return
+        if self.headers.get("Content-Type","").split(";")[0].strip()!="application/json": self.json_error(415,"JSON required");return
+        try:
+            n=int(self.headers.get("Content-Length","0"))
+            if not 0<n<=MAX_BODY: self.json_error(413,"Invalid size");return
+            self.connection.settimeout(30)
+            data=self.rfile.read(n)
+            if len(data)!=n: raise ValueError("Incomplete request")
+            output=generate(json.loads(data))
+        except (ValueError,TypeError,KeyError,OverflowError) as e: self.json_error(400,str(e));return
+        except (OSError,RuntimeError,subprocess.TimeoutExpired) as e: self.json_error(500,str(e)[:500]);return
+        self.send_data(200,output,"application/octet-stream")
+
+if __name__=="__main__":
+    if sys.platform!="darwin": sys.exit("This experimental bridge requires macOS and Adobe Illustrator.")
+    origin=input("Paste exact HTTPS origin of the SC Barcodezy page (no trailing slash): ").strip().rstrip("/")
+    try:
+        if not valid_origin(origin): raise ValueError()
+    except ValueError: sys.exit("Invalid HTTPS origin.")
+    server=HTTPServer((HOST,PORT),Handler)
+    server.allowed_origin=origin
+    print("SC Barcodezy AI Bridge ready for "+origin)
+    print("Keep this Terminal open. Ctrl+C stops the bridge. macOS may ask permission to control Illustrator.")
+    try: server.serve_forever()
+    except KeyboardInterrupt: pass
+    finally: server.server_close()
