@@ -1,3 +1,5 @@
+> R&D ONLY — The local bridge is no longer exposed or loaded by the Sticker Studio production UI. The previous direct PDF-compatible .ai download has been restored. Native two-layer export without a helper remains unresolved.
+
 # Direct Native AI export — experimental local bridge
 
 This is an alternative to an unproven reference-based native writer. It does not manufacture Illustrator Private Data or rename a PDF as AI. On macOS, a local loopback helper opens the existing print-only PDF for the selected sheet in installed Illustrator and reconstructs the original layout's cut paths in a separate layer. It embeds placed items, saves an AI file, reopens it, and checks both top-level layer names, visibility/lock status, cut path count, one 1000 x 1000 mm artboard, and absence of external placed links. The browser downloads one AI only after verification succeeds.
