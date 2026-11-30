@@ -256,7 +256,7 @@ function update(){
  try{job=layout();$('warning').textContent='';}catch(e){job=null;$('warning').textContent=e.message;}
  $('cutFile').disabled=!master;const j=job;pageIndex=j?Math.min(pageIndex,j.pages-1):0;
  $('prev').disabled=!j||!pageIndex;$('next').disabled=!j||pageIndex>=j.pages-1;
- for(const id of ['pdf','zip','nativeAi','svg','jpg'])$(id).disabled=!j||exporting||readingCut===revision||reviewRequired();
+ for(const id of ['pdf','zip','nativeAi','directAi','svg','jpg'])$(id).disabled=!j||exporting||readingCut===revision||reviewRequired();
  $('summary').textContent=j?j.cols+' คอลัมน์ × '+j.rows+' แถว · '+j.cap.toLocaleString()+' ดวง/แผ่น · '+j.qty.toLocaleString()+' ดวง รวม '+j.pages.toLocaleString()+' แผ่น':'';
  $('pageInfo').value=j?'แผ่น '+(pageIndex+1)+' / '+j.pages+' · '+count(j,pageIndex)+' ดวง':'';
  const ppi=j&&(master.art?(master.ppi??NaN)*master.width/j.art[2]:master.img.naturalWidth*25.4/j.art[2]);
@@ -430,6 +430,10 @@ async function exportJob(type){
   if(type==='pdf'){
     blob=await production(j);
     suffix='PrintCut';
+  }else if(type==='directAi'){
+    say('กำลังสร้าง Native AI ผ่าน Illustrator บนเครื่อง…');
+    blob=await StickerDirectAI.exportSheet(j,i,production);
+    extension='ai';
   }else if(type==='nativeAi'){
     blob=await StickerIllustrator.bundle(j,basename,production);
     suffix='Illustrator-2-Layers';
@@ -446,10 +450,11 @@ async function exportJob(type){
   say((type==='nativeAi'?'ดาวน์โหลด ZIP แล้ว · แตกไฟล์และเรียก Make-AI.jsx ใน Illustrator เพื่อสร้าง .ai จริง 2 Layers':'สร้างไฟล์ '+extension.toUpperCase()+' แล้ว')+' · '+((performance.now()-begin)/1000).toFixed(1)+' วินาที');
  }catch(e){say('ส่งออกไม่สำเร็จ · '+e.message);}finally{exporting=false;document.querySelector('main').inert=false;update();}
 }
-for(const type of ['pdf','zip','nativeAi','svg','jpg'])$(type).onclick=()=>exportJob(type);
+for(const type of ['pdf','zip','nativeAi','directAi','svg','jpg'])$(type).onclick=()=>exportJob(type);
 $('detailView').ontoggle=()=>{if($('detailView').open)drawUnit($('unit'),job);};
 openFile({name:'Sticker-Master.pdf'},Uint8Array.from(atob(stickerDemo),s=>s.charCodeAt(0)));
 
+$('bridgeOrigin').textContent=location.origin;
 const stickerExport=$('stickerExport');
 $('openExport').onclick=()=>{stickerExport.showModal();};
 $('closeExport').onclick=()=>stickerExport.close();
