@@ -1,0 +1,5 @@
+# Native layer probe V03 — isolated R&D
+
+Synthetic four-up CMYK/vector sheet, 1000 × 1000 mm. This is a new matching PDF rendition + Illustrator private stream, not the earlier PostScript-only probe or copied customer private data. Native layer records are independent of PDF OCGs. CutContour is intended as a 100% spot stroke; graphic is CMYK fill. Modern private container conventions were checked against a user-supplied reference and the public MIT ai-file repository (https://github.com/goncalveslucasv/ai-file). No customer content is included.
+
+Run the generator with the project's PDFLib module. The .ai output is for compatibility testing only. PDF structure can be checked independently, but actual Adobe Illustrator 2026 open, layer visibility, spot tint and overprint, artboard and appearance MUST be checked before integration. No production export routes are changed. The third-party library also explicitly states that reopening newly written files in Illustrator has not yet been verified. Complex imported art, fonts, clipping, links, transparency, multi-sheet output are NOT implemented by this probe.
