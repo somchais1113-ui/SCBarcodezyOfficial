@@ -256,7 +256,7 @@ function update(){
  try{job=layout();$('warning').textContent='';}catch(e){job=null;$('warning').textContent=e.message;}
  $('cutFile').disabled=!master;const j=job;pageIndex=j?Math.min(pageIndex,j.pages-1):0;
  $('prev').disabled=!j||!pageIndex;$('next').disabled=!j||pageIndex>=j.pages-1;
- for(const id of ['pdf','zip','nativeAi','directAi','svg','jpg'])$(id).disabled=!j||exporting||readingCut===revision||reviewRequired();
+ for(const id of ['pdf','zip','ai','nativeAi','svg','jpg'])$(id).disabled=!j||exporting||readingCut===revision||reviewRequired();
  $('summary').textContent=j?j.cols+' คอลัมน์ × '+j.rows+' แถว · '+j.cap.toLocaleString()+' ดวง/แผ่น · '+j.qty.toLocaleString()+' ดวง รวม '+j.pages.toLocaleString()+' แผ่น':'';
  $('pageInfo').value=j?'แผ่น '+(pageIndex+1)+' / '+j.pages+' · '+count(j,pageIndex)+' ดวง':'';
  const ppi=j&&(master.art?(master.ppi??NaN)*master.width/j.art[2]:master.img.naturalWidth*25.4/j.art[2]);
@@ -427,13 +427,10 @@ async function exportJob(type){
  try{await new Promise(r=>setTimeout(r,30));let blob;
   const basename=$('filename').textContent.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|]/g,'_')||'Sticker';
   let suffix='Sheet-'+(i+1), extension=type;
-  if(type==='pdf'){
+  if(type==='pdf'||type==='ai'){
     blob=await production(j);
     suffix='PrintCut';
-  }else if(type==='directAi'){
-    say('กำลังสร้าง Native AI ผ่าน Illustrator บนเครื่อง…');
-    blob=await StickerDirectAI.exportSheet(j,i,production);
-    extension='ai';
+    if(type==='ai')blob=blob.slice(0,blob.size,'application/octet-stream');
   }else if(type==='nativeAi'){
     blob=await StickerIllustrator.bundle(j,basename,production);
     suffix='Illustrator-2-Layers';
@@ -447,14 +444,13 @@ async function exportJob(type){
     const canvas=document.createElement('canvas');canvas.width=canvas.height=2000;paint(canvas,j,i,$('showCut').checked);blob=await imageBlob(canvas,'image/jpeg',.94);
   }
   const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=basename+'_'+suffix+'.'+extension;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  say((type==='nativeAi'?'ดาวน์โหลด ZIP แล้ว · แตกไฟล์และเรียก Make-AI.jsx ใน Illustrator เพื่อสร้าง .ai จริง 2 Layers':'สร้างไฟล์ '+extension.toUpperCase()+' แล้ว')+' · '+((performance.now()-begin)/1000).toFixed(1)+' วินาที');
+  say((type==='nativeAi'?'ดาวน์โหลด ZIP แล้ว · แตกไฟล์และเรียก Make-AI.jsx ใน Illustrator เพื่อสร้าง .ai จริง 2 Layers':type==='ai'?'ดาวน์โหลด .ai แบบ PDF Compatible แล้ว · Native Layers ยังไม่รับรอง':'สร้างไฟล์ '+extension.toUpperCase()+' แล้ว')+' · '+((performance.now()-begin)/1000).toFixed(1)+' วินาที');
  }catch(e){say('ส่งออกไม่สำเร็จ · '+e.message);}finally{exporting=false;document.querySelector('main').inert=false;update();}
 }
-for(const type of ['pdf','zip','nativeAi','directAi','svg','jpg'])$(type).onclick=()=>exportJob(type);
+for(const type of ['pdf','zip','ai','nativeAi','svg','jpg'])$(type).onclick=()=>exportJob(type);
 $('detailView').ontoggle=()=>{if($('detailView').open)drawUnit($('unit'),job);};
 openFile({name:'Sticker-Master.pdf'},Uint8Array.from(atob(stickerDemo),s=>s.charCodeAt(0)));
 
-$('bridgeOrigin').textContent=location.origin;
 const stickerExport=$('stickerExport');
 $('openExport').onclick=()=>{stickerExport.showModal();};
 $('closeExport').onclick=()=>stickerExport.close();
