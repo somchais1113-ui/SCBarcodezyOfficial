@@ -81,8 +81,8 @@ const CartonProduction=(()=>{
   doc.setTitle(lines===true?'Carton complete artwork proof':lines==='only'?'Carton dieline':plate===null?'Carton printing artwork':'Carton plate '+['C','M','Y','K'][plate]);
   // drawPage maintains a resource dictionary; custom image streams are installed using newXObject.
   if(lines!=='only')for(const p of prepared){const x=p.x*pt,y=(geo.height-p.y-p.h)*pt,w=p.w*pt,h=p.h*pt;
-   if(p.bytes){const form=await vectorForm(doc,p.bytes,config,plate);page.drawPage(form,{x,y,width:w,height:h});}
-   else{const ref=rasterImage(doc,p.pixels,config,plate),name=page.node.newXObject('SCImage',ref);page.pushOperators(PDFLib.pushGraphicsState(),PDFLib.concatTransformationMatrix(w,0,0,h,x,y),PDFLib.drawObject(name),PDFLib.popGraphicsState());}
+   if(p.bytes){const form=await vectorForm(doc,p.bytes,config,plate);if(!p.angle)page.drawPage(form,{x,y,width:w,height:h});else{const m=CartonTransform.matrix(x,y,w,h,p.angle);page.drawPage(form,{x:m[4],y:m[5],width:w,height:h,rotate:PDFLib.degrees(-p.angle)});}}
+   else{const ref=rasterImage(doc,p.pixels,config,plate),name=page.node.newXObject('SCImage',ref);page.pushOperators(PDFLib.pushGraphicsState(),PDFLib.concatTransformationMatrix(...CartonTransform.matrix(x,y,w,h,p.angle)),PDFLib.drawObject(name),PDFLib.popGraphicsState());}
   }
   if(lines){const c=PDFLib.cmyk(0,.85,.45,0),b=PDFLib.cmyk(.9,.5,0,0);page.drawSvgPath(geo.cut,{x:0,y:geo.height*pt,scale:pt,borderColor:c,borderWidth:.25*pt});page.drawSvgPath(geo.fold,{x:0,y:geo.height*pt,scale:pt,borderColor:b,borderWidth:.25*pt,borderDashArray:[4*pt,2*pt]});}
   return doc.save();
