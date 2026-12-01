@@ -154,7 +154,12 @@ async function openFile(file,bytes=null){
    const png=[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v);
    if(!jpg&&!png)throw Error('ข้อมูลภาพต้องเป็น JPG หรือ PNG');
    source=null;master={bytes,img,width:img.naturalWidth,height:img.naturalHeight,jpg,orientation:jpg?JpegOrientation.fromBytes(bytes):1};$('smartInfo').textContent='ภาพ Raster: ไม่แยกเส้นแดงอัตโนมัติ กรุณาใช้ไฟล์เวกเตอร์หรือ SVG เส้นตัดแยก';
-   $('w').value=50;$('h').value=fmt(50*master.height/master.width);$('shape').disabled=false;$('shape').value='rect';$('shape').options[3].disabled=true;update();
+   const physical=png?StickerLegacyAI.pngSize(bytes):null;
+   if(physical){$('w').value=fmt(physical.w);$('h').value=fmt(physical.h);$('bleed').value=0;
+    $('smartInfo').textContent+=' · ขนาด PNG ตาม pHYs '+fmt(physical.w)+' × '+fmt(physical.h)+' มม. ('+Math.round(physical.ppi)+' ppi) · ตัดตกเริ่มต้น 0 มม.';}
+   else{$('w').value=50;$('h').value=fmt(50*master.height/master.width);
+    if(png)$('smartInfo').textContent+=' · ไม่พบขนาดพิมพ์ PNG ที่ใช้ได้ · ตั้งกว้าง 50 มม. ชั่วคราว กรุณาตรวจขนาดจริง';}
+   $('shape').disabled=false;$('shape').value='rect';$('shape').options[3].disabled=true;update();
   }
   if(token===revision)say('');
  }catch(e){failure(e,token);}
@@ -436,12 +441,15 @@ async function exportJob(type){
     try{
       if(typeof StickerAIArt==='undefined'||typeof StickerLegacyAI==='undefined')throw Error('โหลด Legacy AI Writer ไม่สำเร็จ');
       const nativeArt=master.art?{v:await StickerAIArt.vector(master.art)}:
-        master.bytes&&!master.jpg?{raster:await StickerLegacyAI.png(master.bytes)}:null;
+        master.bytes&&!master.jpg?{raster:await StickerLegacyAI.pngTile(j,master)}:null;
       if(!nativeArt)throw Error('ต้นแบบ Raster ชนิดนี้ยังไม่รองรับ Native Layers');
       blob=StickerLegacyAI.sheet(j,sheetQty,nativeArt);
       aiStatus='ดาวน์โหลด Legacy .ai แผ่นที่ '+(i+1)+' · 1 หน้า · 2 Layer Records · ตรวจใน Illustrator ก่อนส่งผลิต';
+      if(nativeArt.raster){const r=nativeArt.raster;aiStatus+=' · PNG '+Math.round(r.ppi)+' ppi'+(r.reduced?' (ลดตามขนาดผลิตสูงสุด 300 ppi)':'')+(r.binary?' · Binary Alpha clipping (nearest-neighbour)':'')+(r.profile?' · RGB ผ่านการจัดการสีของเบราว์เซอร์ใน sRGB; ไม่ฝังโปรไฟล์เดิม':'');}
     }catch(e){
-      // No silent rasterization, no false two-layer claim. Preserve stable one-sheet output.
+      // PNG must meet the two-layer handoff. Do not silently download Layer 1.
+      if(master.bytes&&!master.jpg&&!master.art)throw Error('ยังส่ง PNG เป็น AI สอง Layer ไม่ได้ · '+e.message+' · หากต้องการไฟล์สำรอง เลือก PDF แยกต่างหาก');
+      // Other source types retain their existing explicitly named fallback.
       blob=await production({...j,qty:sheetQty,pages:1});
       blob=blob.slice(0,blob.size,'application/octet-stream');
       suffix+='_PDF-Compatible';
