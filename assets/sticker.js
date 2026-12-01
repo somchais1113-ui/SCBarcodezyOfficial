@@ -426,15 +426,26 @@ async function exportJob(type){
  exporting=true;document.querySelector('main').inert=true;say('กำลังเตรียมไฟล์…');
  try{await new Promise(r=>setTimeout(r,30));let blob;
   const basename=$('filename').textContent.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|]/g,'_')||'Sticker';
-  let suffix='Sheet-'+(i+1), extension=type;
+  let suffix='Sheet-'+(i+1), extension=type, aiStatus='';
   if(type==='ai'){
-    // One selected sheet only, including the actual quantity on the final sheet.
-    // Preserve the existing print/cut engine and PDF-compatible AI download.
+    // Recover the Illustrator 7 writer from the user-confirmed V2.4.9 golden sample.
+    // The selected-sheet quantity, layout, cut path and spot are still provided by the stable engine.
     const sheetQty=count(j,i);
     if(!Number.isInteger(i)||i<0||i>=j.pages||!Number.isInteger(sheetQty)||sheetQty<1)throw Error('ไม่พบแผ่นที่เลือก');
-    blob=await production({...j,qty:sheetQty,pages:1});
-    blob=blob.slice(0,blob.size,'application/octet-stream');
     suffix='Sheet-'+String(i+1).padStart(3,'0');
+    try{
+      if(!master.art)throw Error('ต้นแบบเป็นภาพ Raster');
+      if(typeof StickerAIArt==='undefined'||typeof StickerLegacyAI==='undefined')throw Error('โหลด Legacy AI Writer ไม่สำเร็จ');
+      const v=await StickerAIArt.vector(master.art);
+      blob=StickerLegacyAI.sheet(j,sheetQty,{v});
+      aiStatus='ดาวน์โหลด Legacy .ai แผ่นที่ '+(i+1)+' · 1 หน้า · 2 Layer Records · ตรวจใน Illustrator ก่อนส่งผลิต';
+    }catch(e){
+      // No silent rasterization, no false two-layer claim. Preserve stable one-sheet output.
+      blob=await production({...j,qty:sheetQty,pages:1});
+      blob=blob.slice(0,blob.size,'application/octet-stream');
+      suffix+='_PDF-Compatible';
+      aiStatus='ดาวน์โหลด PDF-Compatible .ai แผ่นที่ '+(i+1)+' · ยังไม่ผ่าน 2 Layers · '+e.message;
+    }
   }else if(type==='pdf'){
     blob=await production(j);
     suffix='PrintCut';
@@ -451,7 +462,7 @@ async function exportJob(type){
     const canvas=document.createElement('canvas');canvas.width=canvas.height=2000;paint(canvas,j,i,$('showCut').checked);blob=await imageBlob(canvas,'image/jpeg',.94);
   }
   const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=basename+'_'+suffix+'.'+extension;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  say((type==='nativeAi'?'ดาวน์โหลด ZIP แล้ว · แตกไฟล์และเรียก Make-AI.jsx ใน Illustrator เพื่อสร้าง .ai จริง 2 Layers':type==='ai'?'ดาวน์โหลด .ai แผ่นที่ '+(i+1)+' จำนวน 1 หน้าแล้ว · Native Layers ยังไม่รับรอง':'สร้างไฟล์ '+extension.toUpperCase()+' แล้ว')+' · '+((performance.now()-begin)/1000).toFixed(1)+' วินาที');
+  say((type==='nativeAi'?'ดาวน์โหลด ZIP แล้ว · แตกไฟล์และเรียก Make-AI.jsx ใน Illustrator เพื่อสร้าง .ai จริง 2 Layers':type==='ai'?aiStatus:'สร้างไฟล์ '+extension.toUpperCase()+' แล้ว')+' · '+((performance.now()-begin)/1000).toFixed(1)+' วินาที');
  }catch(e){say('ส่งออกไม่สำเร็จ · '+e.message);}finally{exporting=false;document.querySelector('main').inert=false;update();}
 }
 for(const type of ['pdf','zip','ai','nativeAi','svg','jpg'])$(type).onclick=()=>exportJob(type);
