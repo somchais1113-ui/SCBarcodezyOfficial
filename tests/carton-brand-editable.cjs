@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const s=read('assets/carton-text.js'),h=read('carton.html');
+const assets=[{brandMaster:true,ratio:2},{text:'42',ratio:1},{ratio:1}];
+const api=new Function('assets','document',s.replace('return {init,sync,outline,pointerDown};','return {brandSource,fitWidth};')+'\nreturn CartonText;')(assets,{});
+assert.equal(api.brandSource({brandPreset:'quantum',asset:0}),true);
+assert.equal(api.brandSource({brandPreset:'quantum',asset:1}),false);
+assert.equal(api.brandSource({brandPreset:'quantum',asset:2}),false);
+assert.equal(api.fitWidth(100,2,1),50);assert.equal(api.fitWidth(100,2,4),100);
+for(const id of ['editText','brandTextReference','brandTextImage','brandTextWarning','brandTextConfirm','brandTextRestore'])assert.equal((h.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+assert.ok(s.includes('a.brandOriginal=previous'));assert.ok(s.includes('o.asset=assets.push(original)-1'));
+console.log('Brand conversion classification, fit and UI wiring passed');
