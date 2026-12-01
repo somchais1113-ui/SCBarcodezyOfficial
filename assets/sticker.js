@@ -434,10 +434,11 @@ async function exportJob(type){
     if(!Number.isInteger(i)||i<0||i>=j.pages||!Number.isInteger(sheetQty)||sheetQty<1)throw Error('ไม่พบแผ่นที่เลือก');
     suffix='Sheet-'+String(i+1).padStart(3,'0');
     try{
-      if(!master.art)throw Error('ต้นแบบเป็นภาพ Raster');
       if(typeof StickerAIArt==='undefined'||typeof StickerLegacyAI==='undefined')throw Error('โหลด Legacy AI Writer ไม่สำเร็จ');
-      const v=await StickerAIArt.vector(master.art);
-      blob=StickerLegacyAI.sheet(j,sheetQty,{v});
+      const nativeArt=master.art?{v:await StickerAIArt.vector(master.art)}:
+        master.bytes&&!master.jpg?{raster:await StickerLegacyAI.png(master.bytes)}:null;
+      if(!nativeArt)throw Error('ต้นแบบ Raster ชนิดนี้ยังไม่รองรับ Native Layers');
+      blob=StickerLegacyAI.sheet(j,sheetQty,nativeArt);
       aiStatus='ดาวน์โหลด Legacy .ai แผ่นที่ '+(i+1)+' · 1 หน้า · 2 Layer Records · ตรวจใน Illustrator ก่อนส่งผลิต';
     }catch(e){
       // No silent rasterization, no false two-layer claim. Preserve stable one-sheet output.
