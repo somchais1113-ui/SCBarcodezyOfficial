@@ -97,42 +97,103 @@ iw ih bits [iw 0 0 ih neg 0 ih] {readpixels} false nc colorimage grestore end} d
     }
     return content+'Q\n'.repeat(active.length);
   }
-  // PNG is already raster artwork. Decode existing samples at their original size.
-  // AI 7's XI RGB object supports opaque pixels; never flatten transparency or
-  // silently discard an embedded color profile/high-bit-depth source.
-  async function png(bytes){
+  // Recovered V2.4.9 raster tile workflow. It crops to the same production
+  // bounds as the preview, uses at most 300 ppi, and emits a native XI image.
+  // Do not rasterize PDF/vector inputs or flatten partial alpha to white.
+  function pngInfo(bytes){
     const u=new Uint8Array(bytes),d=new DataView(u.buffer,u.byteOffset,u.byteLength);
-    if(u.length<33||![137,80,78,71,13,10,26,10].every((v,i)=>u[i]===v))throw Error('ไม่ใช่ไฟล์ PNG');
-    const width=d.getUint32(16),height=d.getUint32(20),bits=u[24];
-    if(!width||!height||width*height>20000000||bits>8)throw Error('PNG ใหญ่เกินขอบเขต Legacy AI หรือมี Bit Depth เกิน 8 บิต');
-    let end=false;
+    if(u.length<33||![137,80,78,71,13,10,26,10].every((v,i)=>u[i]===v))throw Error('ไม่ใช่ PNG');
+    const width=d.getUint32(16),height=d.getUint32(20),bits=u[24],chunks=new Set();let density=null,end=false;
+    if(!width||!height)throw Error('ขนาด PNG ไม่ถูกต้อง');
     for(let i=8;i+12<=u.length;){
       const n=d.getUint32(i),kind=String.fromCharCode(...u.subarray(i+4,i+8));
       if(n>u.length-i-12)throw Error('โครงสร้าง PNG ไม่สมบูรณ์');
-      if(['iCCP','cICP','eXIf','acTL'].includes(kind))throw Error('PNG มี Color Profile, Orientation หรือ Animation ที่ Legacy AI ยังไม่รองรับ');
-      if(kind==='IEND'){end=true;break;}
-      i+=n+12;
+      chunks.add(kind);
+      if(kind==='pHYs'&&n===9&&u[i+16]===1){
+        const x=d.getUint32(i+8),y=d.getUint32(i+12);
+        if(x&&y)density={x,y,widthMM:width*1000/x,heightMM:height*1000/y};
+      }
+      if(kind==='IEND'){end=true;break;}i+=n+12;
     }
     if(!end)throw Error('PNG ไม่สมบูรณ์');
-    const p=await PDFLib.PngEmbedder.for(u),im=p.image,rgb=im.rgbChannel;
-    if(im.width!==width||im.height!==height||im.bitsPerComponent!==8||rgb.length!==width*height*3)throw Error('อ่านพิกเซล PNG ไม่ตรงต้นฉบับ');
-    if(im.alphaChannel?.some(a=>a!==255))throw Error('PNG โปร่งใส: Legacy AI ยังไม่รองรับ Alpha Channel โดยไม่เปลี่ยนภาพ');
-    // Hex strings are shared between repeated placements; cap total serialized size.
-    const lut=Array.from({length:256},(_,i)=>i.toString(16).padStart(2,'0').toUpperCase());
-    const parts=[];
-    for(let i=0;i<rgb.length;i+=30){
-      let s='%';for(let k=i;k<Math.min(i+30,rgb.length);k++)s+=lut[rgb[k]];
-      parts.push(s+'\n');
-    }
-    return {width,height,hex:parts.join('')};
+    return {width,height,bits,chunks,density};
   }
-  function raster(r,j,place){
-    const [x,y,w,h]=j.art,p0=place(x,y+h),px=place(x+w,y+h),py=place(x,y);
-    const matrix=[(px[0]-p0[0])/r.width,(px[1]-p0[1])/r.width,(py[0]-p0[0])/r.height,(py[1]-p0[1])/r.height,...p0];
-    // Image space starts at the lower left. XI consumes scanlines top to bottom.
-    // Keep more precision for the per-pixel transformation than the vector writer.
-    const a=matrix.map(n=>String(Number(n.toFixed(10)))).join(' ');
-    return ['%AI5_File:\n%AI5_BeginRaster\n[ '+a+' ] 0 0 '+r.width+' '+r.height+' '+r.width+' '+r.height+' 8 3 0 0 0 0 XI\n',r.hex,'%AI5_EndRaster\n'];
+  function pngSize(bytes){
+    const {density}=pngInfo(bytes);
+    // The stable layout assumes square pixels. Do not infer physical size
+    // from unknown-unit metadata or silently distort non-square pixels.
+    if(!density||Math.abs(density.x-density.y)>Math.max(density.x,density.y)*.001)return null;
+    if([density.widthMM,density.heightMM].some(v=>v<1||v>1000))return null;
+    return {w:density.widthMM,h:density.heightMM,ppi:density.x*.0254};
+  }
+  // V2.4.9's horizontal span/vertical merge method, with explicit alpha guards.
+  function encodeTile(rgba,width,height){
+    if(rgba.length!==width*height*4)throw Error('ข้อมูลพิกเซลไม่ตรงขนาด');
+    const hex=Array.from({length:256},(_,i)=>i.toString(16).padStart(2,'0').toUpperCase());
+    const lines=[],rects=[];let block='',active=new Map(),transparent=false,opaque=false;
+    for(let y=0;y<height;y++){
+      const current=new Map();let start=-1;
+      for(let x=0;x<=width;x++){
+        const i=(y*width+x)*4,a=x===width?0:rgba[i+3];
+        if(a!==0&&a!==255)throw Error('PNG มีพิกเซลกึ่งโปร่งใส · Legacy AI ไม่รองรับ Alpha แบบต่อเนื่อง');
+        if(a&&start<0)start=x;
+        if(!a&&start>=0){
+          const id=start+'-'+x,rect=active.get(id)||[start,y,x,y];rect[3]=y+1;current.set(id,rect);start=-1;
+        }
+        if(x===width)break;
+        if(a)opaque=true;else transparent=true;
+        for(let ch=0;ch<3;ch++)block+=hex[a?rgba[i+ch]:0];
+        if(block.length>=120){lines.push('%'+block+'\n');block='';}
+      }
+      for(const [id,r] of active)if(!current.has(id))rects.push(r);
+      active=current;
+      if(rects.length>100000)throw Error('หน้ากาก PNG ซับซ้อนเกินขอบเขต Legacy AI');
+    }
+    if(block)lines.push('%'+block+'\n');rects.push(...active.values());
+    if(!opaque)throw Error('กราฟิกโปร่งใสทั้งดวง');
+    if(rects.length>100000)throw Error('หน้ากาก PNG ซับซ้อนเกินขอบเขต Legacy AI');
+    return {pixels:new Blob(lines),width,height,rects:transparent?rects:null};
+  }
+  async function pngTile(j,master){
+    const info=pngInfo(master.bytes);
+    if(info.bits>8||info.width*info.height>32000000)throw Error('PNG เกิน 32 ล้านพิกเซลหรือมี Bit Depth เกิน 8 บิต');
+    if(['cICP','eXIf','acTL'].some(k=>info.chunks.has(k)))throw Error('PNG มี HDR/Orientation/Animation ที่ยังไม่รองรับ');
+    const embedded=await PDFLib.PngEmbedder.for(new Uint8Array(master.bytes)),im=embedded.image;
+    if(im.width!==info.width||im.height!==info.height||im.bitsPerComponent!==8)throw Error('อ่านพิกเซล PNG ไม่ตรงต้นฉบับ');
+    const alpha=im.alphaChannel;
+    // Never matte partial transparency; even one fractional source alpha
+    // cannot be represented faithfully by legacy Illustrator's clipping.
+    if(alpha?.some(a=>a>0&&a<255))throw Error('PNG มี Alpha กึ่งโปร่งใส · ยังสร้าง AI สอง Layer โดยรักษาความโปร่งใสไม่ได้');
+    const binary=!!alpha?.some(a=>a===0);
+    const w=j.w+2*j.b,h=j.h+2*j.b;
+    const sourceScale=Math.min(info.width/j.art[2],info.height/j.art[3]);
+    if(![w,h,sourceScale].every(v=>Number.isFinite(v)&&v>0))throw Error('ขนาดวางภาพไม่ถูกต้อง');
+    const scale=Math.min(300/25.4,sourceScale);
+    const width=Math.max(1,Math.ceil(w*scale)),height=Math.max(1,Math.ceil(h*scale));
+    if(width*height>32000000)throw Error('ภาพต่อดวงเกิน 32 ล้านพิกเซล');
+    const c=document.createElement('canvas');c.width=width;c.height=height;
+    const ctx=c.getContext('2d',{willReadFrequently:true,colorSpace:'srgb'});
+    if(!ctx)throw Error('สร้าง Raster Tile ไม่สำเร็จ');
+    // Binary alpha uses nearest-neighbour sampling so transparent pixels do
+    // not become semi-transparent during crop/scale. No background fill.
+    ctx.imageSmoothingEnabled=!binary;
+    if(!binary)ctx.imageSmoothingQuality='high';
+    ctx.scale(width/w,height/h);ctx.translate(j.b,j.b);
+    ctx.drawImage(master.img,...j.art);
+    const rgba=ctx.getImageData(0,0,width,height).data;
+    const tile=encodeTile(rgba,width,height);
+    return {...tile,w,h,ppi:Math.min(width/w,height/h)*25.4,
+      reduced:sourceScale>300/25.4+.0001,
+      binary,profile:info.chunks.has('iCCP')||info.chunks.has('gAMA')||info.chunks.has('cHRM')};
+  }
+  // Same image-placement geometry and compound clipping as V2.4.9.
+  function imageData(r,j,place){
+    const loc=(x,y)=>place(-j.b+x*r.w/r.width,-j.b+y*r.h/r.height);
+    const base=loc(0,r.height),x=loc(1,r.height),y=loc(0,r.height-1);
+    const matrix=[x[0]-base[0],x[1]-base[1],y[0]-base[0],y[1]-base[1],...base].map(n=>String(Number(n.toFixed(10)))).join(' ');
+    let clip='';
+    if(r.rects)clip='q\n0 XR\n'+path(r.rects.map(boxCoords=>box(boxCoords)),loc,'N',true);
+    return [clip+'%AI5_File:\n%AI5_BeginRaster\n['+matrix+'] 0 0 '+r.width+' '+r.height+' '+r.width+' '+r.height+' 8 3 0 0 0 0 XI\n',r.pixels,'%AI5_EndRaster\n'+(r.rects?'Q\n':'')];
   }
   function sheet(j,total,art){
     const edge=K*1000,size=num(edge),spots=new Map(art.v?.spots);
@@ -141,10 +202,10 @@ iw ih bits [iw 0 0 ih neg 0 ih] {readpixels} false nc colorimage grestore end} d
     const names=[...spots.keys()].map(str);
     const header='%!PS-Adobe-3.0 EPSF-3.0\n%%Creator: Adobe Illustrator(R) 7.0 (SC Barcodezy compatible writer)\n%%Title: Sticker Studio\n%%BoundingBox: 0 0 '+Math.ceil(edge)+' '+Math.ceil(edge)+'\n%%HiResBoundingBox: 0 0 '+size+' '+size+'\n%%LanguageLevel: 3\n%%Pages: 1\n%%DocumentCustomColors: '+names.join('\n%%+ ')+'\n%%CMYKCustomColor: '+[...spots].map(([n,c])=>args(c)+' '+str(n)).join('\n%%+ ')+'\n%AI5_FileFormat 3.0\n%AI3_ColorUsage: Color\n%AI3_TemplateBox: '+args([edge/2,edge/2,edge/2,edge/2])+'\n%AI3_TileBox: 0 0 '+size+' '+size+'\n%AI3_DocumentPreview: None\n%AI5_ArtSize: '+size+' '+size+'\n%AI5_RulerUnits: 1\n%AI7_ImageSettings: 1\n%AI5_NumLayers: 2\n%%EndComments\n';
     const pieces=[header,prolog,layer('Aw-Graphic','0 79 128 255')],cuts=[];
-    if(!art.v&&!art.raster)throw Error("Vector or opaque PNG artwork required");
+    if(!art.v&&!art.raster)throw Error("Vector or PNG artwork required");
     if(art.v&&art.raster)throw Error("Ambiguous artwork type");
-    if(art.raster&&art.raster.hex.length*total>256*1024*1024)throw Error('PNG แผ่นนี้เกิน 256 MB ใน Legacy AI · ใช้ PDF-Compatible เพื่อรักษาข้อมูลภาพ');
-    let approx=0;
+    // Restored the former 1.5 GB limit; count estimated mask and image bytes.
+    let approx=art.raster?total*(art.raster.pixels.size+(art.raster.rects?.length||0)*220+256):0;
     if(approx>1500e6)throw Error('ไฟล์ AI Legacy แผ่นนี้เกิน 1.5 GB · ลดจำนวนดวงต่อแผ่นหรือใช้ PDF พิมพ์–ตัด');
     const cutRings=[];for(const cmd of j.path){if(cmd[0]==='M')cutRings.push([]);cutRings[cutRings.length-1].push(cmd);}
     for(let i=0;i<total;i++){
@@ -155,12 +216,12 @@ iw ih bits [iw 0 0 ih neg 0 ih] {readpixels} false nc colorimage grestore end} d
         pieces.push('q\n0 XR\n',path([box([-j.b,-j.b,j.w+j.b,j.h+j.b])],place,'N',true),body,'Q\n');
         approx+=body.length;if(approx>1500e6)throw Error('ขนาดงานเวกเตอร์แผ่นนี้เกิน 1.5 GB');
       }else{
-        pieces.push('q\n0 XR\n',path([box([-j.b,-j.b,j.w+j.b,j.h+j.b])],place,'N',true),...raster(art.raster,j,place),'Q\n');
+        pieces.push(...imageData(art.raster,j,place));
       }
       for(const ring of cutRings)cuts.push(path([ring],place,'S'));
     }
     pieces.push(endLayer,layer('Aw-Dicut_100','5 255 0 255'),'0 1 0 0 '+str(j.spot)+' 0 X\n1 R\n0.25 w 0 J 0 j 10 M [] 0 d\n');
     return new Blob([...pieces,...cuts,endLayer,'%%PageTrailer\nshowpage\n%%Trailer\nend\n%%EOF\n'],{type:'application/postscript'});
   }
-  return {sheet,png};
+  return {sheet,pngTile,pngSize,encodeTile};
 })();
