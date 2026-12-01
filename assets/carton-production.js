@@ -9,14 +9,14 @@ const CartonProduction=(()=>{
  function spotName(v){return String(v||'').trim();}
  function spotValid(v){return /^[A-Za-z0-9][A-Za-z0-9 _.-]{0,59}$/.test(v)&&!['All','None','Cyan','Magenta','Yellow','Black','DeviceRGB','DeviceCMYK','DeviceGray'].includes(v);}
  function preflight(items,assets,mode,spot){
-  const errors=[],notes=[];let raster=0,native=0,low=0,unready=0,limit=0,converted=0;
-  for(const o of items){const a=assets[o.asset];if(!a?.img.complete||!a.img.naturalWidth){unready++;continue;}if(!a.vector){raster++;if(a.native)native++;else if(!/^data:image\/svg/i.test(a.url)&&a.img.naturalWidth*25.4/o.w<300)low++;const h=o.w/a.ratio;if(o.w*600/25.4>8192||h*600/25.4>8192||o.w*h*(600/25.4)**2>16000000)limit++;}if(!a.standard&&!a.barcode)converted++;}
+  const errors=[],notes=[];let raster=0,native=0,low=0,unready=0,limit=0,converted=0;const screened=[];
+  for(const o of items){const a=assets[o.asset];if(!a?.img.complete||!a.img.naturalWidth){unready++;continue;}if(a.halftone){const m=a.halftone;screened.push(m.lpi?Math.round(m.lpi*m.widthMM/o.w)+' LPI'+(Math.abs(m.widthMM-o.w)>.05?' (ปรับจากขนาดตั้งต้น)':''):'Continuous tone');if(m.sourcePPI*m.widthMM/o.w<300)notes.push('Halftone: ต้นฉบับต่ำกว่า 300 ppi ณ ขนาดวางจริง');}if(!a.vector){raster++;if(a.native)native++;else if(!/^data:image\/svg/i.test(a.url)&&a.img.naturalWidth*25.4/o.w<300)low++;const h=o.w/a.ratio;if(o.w*600/25.4>8192||h*600/25.4>8192||o.w*h*(600/25.4)**2>16000000)limit++;}if(!a.standard&&!a.barcode)converted++;}
   if(unready)errors.push('รอภาพโหลดครบ '+unready+' ชิ้น');
   if(mode==='blue'&&(!spotValid(spot.name)||!/^#[\da-f]{6}$/i.test(spot.color)))errors.push('ชื่อ Spot ต้องเป็นชื่อหมึกภาษาอังกฤษ/ตัวเลขที่ไม่ใช่ชื่อเพลทระบบ');
   if(!items.length)errors.push('ไม่มี Artwork');
   notes.push(mode==='original'?'DeviceCMYK · แปลงสี RGB เชิงคณิตศาสตร์ ไม่ใช่ ICC':mode==='black'?'DeviceCMYK · ใช้ช่อง K เท่านั้น':'Named Spot · '+spot.name+' · CMYK alternate');
   notes.push('Vector '+(items.length-raster-unready)+' / Raster '+raster+' · เส้นแบบคลี่แยกจากเพลท');
-  if(raster)notes.push('Raster: เป้าหมาย 600 ppi ตามขนาดวาง (ไม่ได้เพิ่มรายละเอียดต้นฉบับ)');if(native)notes.push('PDF นำเข้า '+native+' ชิ้นจะถูกเรนเดอร์เป็นภาพและไม่คง Spot/Vector ต้นฉบับ');if(low)notes.push('ความละเอียดต้นฉบับต่ำกว่า 300 ppi: '+low+' ชิ้น');if(limit)notes.push('จำกัดหน่วยความจำภาพ: '+limit+' ชิ้นอาจต่ำกว่า 600 ppi');
+  if(raster)notes.push('Raster ทั่วไป: เป้าหมาย 600 ppi ตามขนาดวาง (ไม่ได้เพิ่มรายละเอียดต้นฉบับ)');if(screened.length)notes.push('Halftone: เก็บกริดพิกเซลต้นฉบับโดยไม่ resample · '+screened.join(', ')+' · ตรวจ LPI/RIP ก่อนผลิต');if(native)notes.push('PDF นำเข้า '+native+' ชิ้นจะถูกเรนเดอร์เป็นภาพและไม่คง Spot/Vector ต้นฉบับ');if(low)notes.push('ความละเอียดต้นฉบับต่ำกว่า 300 ppi: '+low+' ชิ้น');if(limit)notes.push('จำกัดหน่วยความจำภาพ: '+limit+' ชิ้นอาจต่ำกว่า 600 ppi');
   if(converted&&mode!=='original')notes.push('สีต้นฉบับถูกแปลงเป็นความเข้มของหมึกเดียว');
   return {errors,ack:mode==='original'||raster>0||converted>0,message:[...errors,...notes].join('\n')};
  }
@@ -57,8 +57,8 @@ const CartonProduction=(()=>{
  }
  async function rgba(asset,w,h){
   let img=asset.img;if(asset.native){img=new Image();img.src=await CartonPDF.svgBitmap(asset,w);await img.decode();}else if(!img.complete)await img.decode();
-  const scale=Math.min(600/25.4,8192/Math.max(w,h),Math.sqrt(16000000/(w*h))),W=Math.max(1,Math.round(w*scale)),H=Math.max(1,Math.round(h*scale));
-  const c=document.createElement('canvas');c.width=W;c.height=H;const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,W,H);const data=cx.getImageData(0,0,W,H).data;c.width=c.height=1;return {W,H,data};
+  const scale=Math.min(600/25.4,8192/Math.max(w,h),Math.sqrt(16000000/(w*h))),W=asset.halftone?img.naturalWidth:Math.max(1,Math.round(w*scale)),H=asset.halftone?img.naturalHeight:Math.max(1,Math.round(h*scale));if(asset.halftone&&W*H>24000000)throw Error('Halftone เกิน 24 MP');
+  const c=document.createElement('canvas');c.width=W;c.height=H;const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,W,H);const data=cx.getImageData(0,0,W,H).data;c.width=c.height=1;return {W,H,data,screened:!!asset.halftone};
  }
  function rasterImage(doc,pixels,config,plate){
   const {W,H,data}=pixels,ctx=doc.context,mono=config.mode!=='original'&&plate===null,spot=config.mode==='blue'&&plate===null,channels=spot?1:4,N=W*H,colors=new Uint8Array(N*channels),alpha=new Uint8Array(N);let transparent=false;
@@ -67,7 +67,7 @@ const CartonProduction=(()=>{
    if(spot)colors[i]=Math.round(t*255);else if(mono||plate!==null)colors[i*4+3]=Math.round((plate===null?t:c[plate])*255);else for(let k=0;k<4;k++)colors[i*4+k]=Math.round(c[k]*255);
   }
   const dict={Type:'XObject',Subtype:'Image',Width:W,Height:H,BitsPerComponent:8,ColorSpace:spot?makeSpot(ctx,config):'DeviceCMYK'};
-  if(transparent)dict.SMask=ctx.register(ctx.flateStream(alpha,{Type:'XObject',Subtype:'Image',Width:W,Height:H,BitsPerComponent:8,ColorSpace:'DeviceGray'}));
+  if(pixels.screened)dict.Interpolate=false;if(transparent)dict.SMask=ctx.register(ctx.flateStream(alpha,{Type:'XObject',Subtype:'Image',Width:W,Height:H,BitsPerComponent:8,ColorSpace:'DeviceGray',...(pixels.screened?{Interpolate:false}:{})}));
   return ctx.register(ctx.flateStream(colors,dict));
  }
  async function prepare(placements){const result=[];for(const p of placements){if(p.asset.vector){try{const bytes=await vectorSource(p.asset,p.w*pt,p.h*pt); // Verify that the generated SVG converter only produced supported vector operators.
