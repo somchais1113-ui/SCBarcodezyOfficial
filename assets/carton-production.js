@@ -17,7 +17,7 @@ const CartonProduction=(()=>{
   notes.push(mode==='original'?'DeviceCMYK · แปลงสี RGB เชิงคณิตศาสตร์ ไม่ใช่ ICC':mode==='black'?'DeviceCMYK · ใช้ช่อง K เท่านั้น':'Named Spot · '+spot.name+' · CMYK alternate');
   notes.push('Vector '+(items.length-raster-unready)+' / Raster '+raster+' · เส้นแบบคลี่แยกจากเพลท');
   if(raster)notes.push('Raster ทั่วไป: เป้าหมาย 600 ppi ตามขนาดวาง (ไม่ได้เพิ่มรายละเอียดต้นฉบับ)');if(screened.length)notes.push('Halftone: เก็บกริดพิกเซลต้นฉบับโดยไม่ resample · '+screened.join(', ')+' · ตรวจ LPI/RIP ก่อนผลิต');if(native)notes.push('PDF นำเข้า '+native+' ชิ้นจะถูกเรนเดอร์เป็นภาพและไม่คง Spot/Vector ต้นฉบับ');if(low)notes.push('ความละเอียดต้นฉบับต่ำกว่า 300 ppi: '+low+' ชิ้น');if(limit)notes.push('จำกัดหน่วยความจำภาพ: '+limit+' ชิ้นอาจต่ำกว่า 600 ppi');
-  if(converted&&mode!=='original')notes.push('สีต้นฉบับถูกแปลงเป็นความเข้มของหมึกเดียว');
+  if(converted&&mode!=='original')notes.push('สีต้นฉบับถูกแปลงเป็นความเข้มของหมึกเดียว');if(items.some(o=>assets[o.asset]?.brandMaster))notes.push('Brand Master V2 · ตรวจชื่อรุ่น จำนวน ประเทศ ขนาด และผล Proof ก่อนส่งผลิต; ข้อความ Outline แก้โดยแทนที่ Object');
   return {errors,ack:mode==='original'||raster>0||converted>0,message:[...errors,...notes].join('\n')};
  }
  function paint(rgb,config,stroke,plate){
