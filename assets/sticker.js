@@ -427,10 +427,17 @@ async function exportJob(type){
  try{await new Promise(r=>setTimeout(r,30));let blob;
   const basename=$('filename').textContent.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|]/g,'_')||'Sticker';
   let suffix='Sheet-'+(i+1), extension=type;
-  if(type==='pdf'||type==='ai'){
+  if(type==='ai'){
+    // One selected sheet only, including the actual quantity on the final sheet.
+    // Preserve the existing print/cut engine and PDF-compatible AI download.
+    const sheetQty=count(j,i);
+    if(!Number.isInteger(i)||i<0||i>=j.pages||!Number.isInteger(sheetQty)||sheetQty<1)throw Error('ไม่พบแผ่นที่เลือก');
+    blob=await production({...j,qty:sheetQty,pages:1});
+    blob=blob.slice(0,blob.size,'application/octet-stream');
+    suffix='Sheet-'+String(i+1).padStart(3,'0');
+  }else if(type==='pdf'){
     blob=await production(j);
     suffix='PrintCut';
-    if(type==='ai')blob=blob.slice(0,blob.size,'application/octet-stream');
   }else if(type==='nativeAi'){
     blob=await StickerIllustrator.bundle(j,basename,production);
     suffix='Illustrator-2-Layers';
@@ -444,7 +451,7 @@ async function exportJob(type){
     const canvas=document.createElement('canvas');canvas.width=canvas.height=2000;paint(canvas,j,i,$('showCut').checked);blob=await imageBlob(canvas,'image/jpeg',.94);
   }
   const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=basename+'_'+suffix+'.'+extension;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  say((type==='nativeAi'?'ดาวน์โหลด ZIP แล้ว · แตกไฟล์และเรียก Make-AI.jsx ใน Illustrator เพื่อสร้าง .ai จริง 2 Layers':type==='ai'?'ดาวน์โหลด .ai แบบ PDF Compatible แล้ว · Native Layers ยังไม่รับรอง':'สร้างไฟล์ '+extension.toUpperCase()+' แล้ว')+' · '+((performance.now()-begin)/1000).toFixed(1)+' วินาที');
+  say((type==='nativeAi'?'ดาวน์โหลด ZIP แล้ว · แตกไฟล์และเรียก Make-AI.jsx ใน Illustrator เพื่อสร้าง .ai จริง 2 Layers':type==='ai'?'ดาวน์โหลด .ai แผ่นที่ '+(i+1)+' จำนวน 1 หน้าแล้ว · Native Layers ยังไม่รับรอง':'สร้างไฟล์ '+extension.toUpperCase()+' แล้ว')+' · '+((performance.now()-begin)/1000).toFixed(1)+' วินาที');
  }catch(e){say('ส่งออกไม่สำเร็จ · '+e.message);}finally{exporting=false;document.querySelector('main').inert=false;update();}
 }
 for(const type of ['pdf','zip','ai','nativeAi','svg','jpg'])$(type).onclick=()=>exportJob(type);
