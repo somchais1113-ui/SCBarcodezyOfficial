@@ -306,3 +306,15 @@ main{max-width:none;padding:0 12px 12px}.work-toolbar{display:flex;align-items:c
 #tools .library-subheading{font-size:14px;margin:14px 0 6px;padding-top:12px;border-top:1px solid #dbe4ed;color:#153350}
 #toolTabs button{font-size:12px}
 .grouped-toolbar .toolbar-size .toolbar-dims{font-variant-numeric:tabular-nums;line-height:1.25}
+
+/* Export colour selection and mockup download. */
+#exportDialog .export-ink{padding:10px 12px;margin:12px 0;border:1px solid #d3dfeb;border-radius:8px;background:#f4f7fb;display:grid;gap:6px}
+#exportDialog .export-ink strong{font-size:14px;color:#153350}
+#exportDialog .ink-compact{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0}
+#exportDialog .ink-chip{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;font-weight:650;min-height:39px;background:#fff;border:1px solid #cbd8e6}
+#exportDialog .ink-chip.is-active{background:#dceafb;border-color:#2055b8;box-shadow:inset 0 0 0 1px #2055b8}
+#exportDialog .export-ink-details #spotOptions:not([hidden]){display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+#exportDialog .export-ink-details #spotOptions label{font-size:12px;margin:4px 0}
+#exportDialog #inkHint{display:block;font-size:11px;line-height:1.45;margin-top:4px}
+#exportDialog #mockup{grid-column:1/-1;background:#fff0df;border-color:#e5b380;color:#944400;font-weight:750}
+#exportDialog #mockup:hover{background:#ffe0bd}

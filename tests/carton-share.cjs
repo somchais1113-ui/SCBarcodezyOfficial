@@ -12,7 +12,7 @@ assert.equal(api.canShareFile({},{}),false);
 assert.equal(api.canShareFile({share(){},canShare(){return true}},{}),true);
 assert.equal(api.canShareFile({share(){},canShare(){throw Error()}},{}),false);
 for(const t of ['line','wechat','whatsapp','x','linkedin'])assert.equal((h.match(new RegExp('data-share-target="'+t+'"','g'))||[]).length,1);
-assert.equal((j.match(/exportDownload\(/g)||[]).length,4);
+assert.equal((j.match(/exportDownload\(/g)||[]).length,5);
 assert.ok(j.includes('CartonShare.clear();try{await output(kind)'));
 assert.ok(j.includes("exportDialog.addEventListener('close',()=>CartonShare.reset())"));
 assert.ok(h.indexOf('assets/carton-share.js')<h.indexOf('assets/carton.js'));
