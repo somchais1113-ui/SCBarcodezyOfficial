@@ -15,7 +15,7 @@ const CartonGTIN=(()=>{
  }
  function generatedITF(gtin13,level){const check=checkInput(gtin13,13,true);if(!check.valid||!['3','4'].includes(String(level)))return '';const body=String(level)+check.value.slice(0,12);return body+calcCheckDigit(body);}
  function getITF14(data){const manual=onlyDigits(data.manualItf14);if(manual){if(!isValidGtin(manual,14))throw Error('ตรวจ Check Digit ของ ITF-14');return {value:manual};}if(!isValidGtin(data.gtin13,13))throw Error('GTIN-13 ต้องมี 13 หลักและ Check Digit ถูกต้อง');if(!['3','4'].includes(String(data.gtinLevel)))throw Error('เลือก GTIN Lv3 หรือ Lv4');const body=String(data.gtinLevel)+onlyDigits(data.gtin13).slice(0,12);return {value:body+calcCheckDigit(body)};}
- function assertValid(data){if(!['3','4'].includes(data.gtinLevel))throw Error('เลือก GTIN Lv3 หรือ Lv4');if(!isValidGtin(data.gtin13,13))throw Error('ตรวจ GTIN-13 และ Check Digit');getITF14(data);if(!/^(?:[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)$/.test(data.qty))throw Error('QTY ต้องเป็นจำนวนเต็มมากกว่า 0');if(data.grossWeight&&!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(data.grossWeight))throw Error('G.W. ต้องเป็นตัวเลขไม่ติดลบ');return data;}
+ function assertValid(data){if(!['3','4'].includes(data.gtinLevel))throw Error('เลือก GTIN Lv3 หรือ Lv4');if((!data.manualItf14||data.gtin13)&&!isValidGtin(data.gtin13,13))throw Error('ตรวจ GTIN-13 และ Check Digit');getITF14(data);if(!/^(?:[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)$/.test(data.qty))throw Error('QTY ต้องเป็นจำนวนเต็มมากกว่า 0');if(data.grossWeight&&!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(data.grossWeight))throw Error('G.W. ต้องเป็นตัวเลขไม่ติดลบ');return data;}
     function fitContain(srcW, srcH, dstW, dstH, paddingMm = 0) {
       const innerW = Math.max(0.1, dstW - paddingMm * 2);
       const innerH = Math.max(0.1, dstH - paddingMm * 2);
@@ -27,7 +27,7 @@ const CartonGTIN=(()=>{
 
     function labelSvg(data) {
       let itf = { value:"00000000000000", valid:false }, barcodeRects = ""; try { itf = getITF14(data); barcodeRects = encodeITF14Rects(itf.value); } catch (error) {}
-      const topBarcodeText = `${onlyDigits(data.gtin13)} x ${esc(data.qty)}`;
+      const topBarcodeText = data.gtin13?`${esc(onlyDigits(data.gtin13))} x ${esc(data.qty)}`:`QTY: ${esc(data.qty)}`;
       // Lv2 omits the large title row but keeps subtitle + thai
       const isLv2 = String(data.gtinLevel) === "2";
       const titleEl = isLv2 ? "" : `<text class="title center-title" x="86.27" y="15.92" textLength="155" lengthAdjust="spacingAndGlyphs">${esc(data.title)}</text>`;
@@ -87,7 +87,7 @@ const CartonGTIN=(()=>{
         }
         // Inline bar colors before removing CSS to keep standalone SVG portable.
         for(const el of svg.querySelectorAll(".black")){el.setAttribute("fill","#231f20");el.removeAttribute("class");}
-        if(!editable)svg.querySelectorAll("style").forEach(el=>el.remove());
+        if(!editable)svg.querySelectorAll("style,defs").forEach(el=>el.remove());
         svg.querySelectorAll("[id]").forEach(el=>el.removeAttribute("id"));
         const result=new XMLSerializer().serializeToString(svg);
         if(outlinedCache.size>=120)outlinedCache.clear();
@@ -95,7 +95,13 @@ const CartonGTIN=(()=>{
       }
     }
 
- function build(data){assertValid(data);const size=sizes[data.gtinLevel],src={w:172.54,h:123.01},fit=fitContain(src.w,src.h,size.w,size.h,1);const inner=outlineLabel(data).replace('width="100%" height="auto"',`width="${src.w}" height="${src.h}"`).replace(/ id="[^"]*"/g,"");return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size.w} ${size.h}" width="${size.w}mm" height="${size.h}mm"><g transform="translate(${fit.x} ${fit.y}) scale(${fit.scale})">${inner}</g></svg>`;}
+ function build(data){
+  assertValid(data);const size=sizes[data.gtinLevel],src={w:172.54,h:123.01},fit=fitContain(src.w,src.h,size.w,size.h,1);
+  const doc=new DOMParser().parseFromString(outlineLabel(data),'image/svg+xml');
+  if(doc.querySelector('parsererror'))throw Error('สร้าง SVG ไม่สำเร็จ');
+  const children=Array.from(doc.documentElement.children).map(el=>new XMLSerializer().serializeToString(el)).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size.w} ${size.h}" width="${size.w}mm" height="${size.h}mm"><g transform="translate(${fit.x} ${fit.y}) scale(${fit.scale})">${children}</g></svg>`;
+ }
  function placements(guides,partBox,w,h){return guides.map((q,index)=>{const b=partBox(q.panel,q.part),gw=q.w*b.w,gh=q.h*b.h,valid=gw+.001>=w&&gh+.001>=h;return {index,i:q.panel,part:q.part,w,x:q.x*b.w+(gw-w)/2,y:q.y*b.h+(gh-h)/2,valid,gw,gh};});}
  return {sizes,getITF14,assertValid,build,placements,checkInput,generatedITF};
 })();

@@ -314,19 +314,20 @@ function refreshCartonBarcode(){
  $('cartonGtinFields').hidden=manual;$('generatedItfPanel').hidden=manual;$('manualItfPanel').hidden=!override;$('cartonCodeLabel').textContent=manual?'เลข ITF-14 (14 หลัก)':'ITF-14 ที่กำหนดเอง';
  const gt=CartonGTIN.checkInput($('cartonGtin13').value,13,true),it=CartonGTIN.checkInput($('code').value,14);
  showBarcodeCheck(gt,'cartonGtin13','gtinCheckMessage','fixGtin',13);
+ $('gtinFieldLabel').textContent=override?'GTIN-13 สินค้า (ไม่บังคับ)':'GTIN-13 สินค้า';if(override&&gt.empty)$('gtinCheckMessage').textContent='ใช้ ITF-14 ที่กำหนดเองได้โดยไม่ต้องกรอก GTIN-13';
  showBarcodeCheck(it,'code','itfCheckMessage','fixItf',14);
- $('generatedItf').value=CartonGTIN.generatedITF($('cartonGtin13').value,d.gtinLevel);
+ $('generatedItf').value=override?(it.valid?it.value:''):CartonGTIN.generatedITF($('cartonGtin13').value,d.gtinLevel);$('generatedItfLabel').textContent=override?'ITF-14 ที่ใช้สร้างฉลาก':'ITF-14 คำนวณอัตโนมัติ';
  auto.disabled=!guides.length;$('addCode').textContent=guides.length&&auto.checked?'สร้าง / อัปเดต '+guides.length+' ตำแหน่ง':'วางบนแผงที่เลือก';
  let msg=guides.length?'พบ '+guides.length+' ตำแหน่ง Barcode ใน Brand DNA':'Custom: วางบนแผงที่เลือก',valid=false;
  const preview=$('cartonBarcodePreview'),previewKey=JSON.stringify(d),changed=previewKey!==barcodePreviewKey;
  if(changed){preview.replaceChildren();barcodePreviewKey=previewKey;}
  try{
- if(!manual&&!gt.valid)throw Error(gt.expected?'แก้ Check Digit ของ GTIN-13 ก่อนสร้าง':'กรอก GTIN 12 หรือ 13 หลัก');
+ if(!manual&&(!override||!gt.empty)&&!gt.valid)throw Error(gt.expected?'แก้ Check Digit ของ GTIN-13 ก่อนสร้าง':'กรอก GTIN 12 หรือ 13 หลัก');
  if(override&&!it.valid)throw Error(it.expected?'แก้ Check Digit ของ ITF-14 ก่อนสร้าง':'กรอก ITF-14 ให้ครบ 14 หลัก หรือปิดการกำหนดเลขเอง');
  const digits=manual?d.manualItf14:CartonGTIN.getITF14(CartonGTIN.assertValid(d)).value,size=CartonGTIN.sizes[d.gtinLevel];
  msg+=' · '+digits+' · '+size.w+' × '+size.h+' mm';
  if(!manual&&override&&digits[0]!==d.gtinLevel)msg+=' · เลข Manual ใช้ Indicator '+digits[0]+' (ขนาดฉลาก Lv'+d.gtinLevel+')';
- if(changed||!preview.firstChild){const src=manual?legacyBarcode(digits):CartonGTIN.build(d),img=new Image();img.alt='ITF-14 '+digits;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);preview.append(img);}
+ if(changed||!preview.firstChild){const src=manual?legacyBarcode(digits):CartonGTIN.build(d);if(!portableVector(src))throw Error('ฉลาก SVG มีองค์ประกอบที่ไม่รองรับ');const img=new Image();img.alt='ITF-14 '+digits;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);preview.append(img);}
  if(g&&guides.length&&auto.checked){const bad=barcodePlan(size.w,size.h).filter(p=>!p.valid);if(bad.length)throw Error('ช่อง DNA '+bad.map(p=>(p.index+1)+' ('+fmt(p.gw)+' × '+fmt(p.gh)+' mm)').join(', ')+' เล็กกว่าฉลาก · เลือก Lv3 หรือปรับกล่อง / วางเอง');}
  else if(g){const b=currentTarget()?.b;if(!b||b.w<size.w||b.h<size.h)throw Error('แผงเล็กกว่าฉลาก');}
  valid=!!g;if(valid)msg+=' · พร้อมสร้าง';
@@ -338,7 +339,7 @@ for(const [id,field,length] of [['fixGtin','cartonGtin13',13],['fixItf','code',1
 $('addCode').onclick=async()=>{if(!g||barcodeBusy||$('addCode').disabled)return;barcodeBusy=true;$('addCode').disabled=true;try{const d=readCartonGTIN(),manual=d.gtinLevel==='manual',digits=manual?d.manualItf14:CartonGTIN.getITF14(CartonGTIN.assertValid(d)).value,size=CartonGTIN.sizes[d.gtinLevel],src=manual?legacyBarcode(digits):CartonGTIN.build(d),vector=portableVector(src);if(!vector)throw Error('ฉลากไม่เป็น Vector ที่รองรับ');const brand=CartonBrandDNA.selectedId(),auto=$('autoBarcode').checked&&CartonBrandDNA.barcodeGuides().length>0;const img=new Image(),url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);img.src=url;await img.decode();if(!g||brand!==CartonBrandDNA.selectedId())throw Error('Brand หรือขนาดเปลี่ยนระหว่างสร้างฉลาก กรุณาลองอีกครั้ง');const ps=auto?barcodePlan(size.w,size.h):[];if(auto&&(!ps.length||ps.some(p=>!p.valid)))throw Error('ฉลากไม่พอดีตำแหน่ง Brand DNA');const target=currentTarget();if(!auto&&(!target||target.b.w<size.w||target.b.h<size.h))throw Error('แผงเล็กกว่าฉลาก');const id=assets.push({name:'ITF-14 '+digits,url,img,barcode:true,vector,ratio:size.w/size.h,mmWidth:size.w,gtinData:{...d}})-1;
  if(auto){for(let i=items.length-1;i>=0;i--)if(items[i].brandPreset===brand&&Number.isInteger(items[i].autoBarcodeGuide))items.splice(i,1);for(const p of ps)items.push({asset:id,i:p.i,part:p.part,w:p.w,x:p.x,y:p.y,brandPreset:brand,autoBarcodeGuide:p.index,brandElement:'ITF-14 · '+digits});active=items.length-1;extraSelected.clear();choosePanel(items[active].i,items[active].part);$('acceptConversion').checked=false;redraw();$('status').textContent='อัปเดต '+ps.length+' ตำแหน่ง Barcode · '+digits+' · คงขนาดฉลาก';}
  else place(id,target);
- }catch(e){$('status').textContent=e.message;}finally{barcodeBusy=false;refreshCartonBarcode();}};
+ }catch(e){$('status').textContent=e.message;$('cartonBarcodeStatus').textContent=e.message;$('cartonBarcodeStatus').dataset.state='error';barcodeBusy=false;return;}finally{if(barcodeBusy){barcodeBusy=false;refreshCartonBarcode();}}};
 function inkMode(){return $('inkMode').value;}
 function spotConfig(){return {name:$('spotName').value.trim(),color:$('spotColor').value};}
  function inkPreview(a){return CartonInk.preview(a,inkMode(),spotConfig().color);}
@@ -394,7 +395,7 @@ function activateToolTab(key,tabs,panels,focus=false){
 function revealArtworkLibrary(){if(toolBody.hidden)$('toggleTools').click();$('tab-artwork').click();}
 function initToolTabs(){
  const tabs=[...$('toolTabs').querySelectorAll('[data-tool-tab]')];
- const anchors=['dims','library','standardSection','barcodeSection'];
+ const anchors=['dims','library','barcodeSection'];
  const panels=anchors.map((id,i)=>{const p=$(id).closest('.tool-group');p.id='panel-'+tabs[i].dataset.toolTab;p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby',tabs[i].id);return p;});
  const select=(key,focus=false)=>{if(activateToolTab(key,tabs,panels,focus))toolBody.scrollTop=0;};
  for(const [i,b] of tabs.entries()){b.onclick=()=>select(b.dataset.toolTab);b.onkeydown=e=>{let next;if(e.key==='ArrowRight')next=(i+1)%tabs.length;else if(e.key==='ArrowLeft')next=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')next=0;else if(e.key==='End')next=tabs.length-1;else return;e.preventDefault();e.stopPropagation();select(tabs[next].dataset.toolTab,true);};}

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const html=read('carton.html'),css=read('assets/carton.css'),js=read('assets/carton.js');
 const activate=new Function(js.slice(js.indexOf('function activateToolTab('),js.indexOf('function initToolTabs('))+'\nreturn activateToolTab;')();
-const keys=['setup','artwork','symbols','barcode'];
+const keys=['setup','artwork','barcode'];
 const tabs=keys.map(k=>({dataset:{toolTab:k},setAttribute(n,v){this[n]=v;},focus(){this.focused=true;}}));
 const panels=keys.map(()=>({hidden:false,value:'retained'}));
 for(const key of keys){assert.ok(activate(key,tabs,panels,true));assert.equal(panels.filter(p=>!p.hidden).length,1);assert.equal(tabs.filter(b=>b['aria-selected']==='true').length,1);assert.equal(tabs.filter(b=>b.tabIndex===0).length,1);assert.equal(panels[keys.indexOf(key)].hidden,false);assert.equal(panels[keys.indexOf(key)].value,'retained');assert.ok(html.includes('id="tab-'+key+'"'));}
