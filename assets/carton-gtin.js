@@ -95,13 +95,19 @@ const CartonGTIN=(()=>{
       }
     }
 
- function build(data){
+ function build(data,fill=false){
   assertValid(data);const size=sizes[data.gtinLevel],src={w:172.54,h:123.01},fit=fitContain(src.w,src.h,size.w,size.h,1);
   const doc=new DOMParser().parseFromString(outlineLabel(data),'image/svg+xml');
   if(doc.querySelector('parsererror'))throw Error('สร้าง SVG ไม่สำเร็จ');
   const children=Array.from(doc.documentElement.children).map(el=>new XMLSerializer().serializeToString(el)).join('');
+  // Remove unused space outside the template frame, not the barcode quiet zones.
+  if(fill)return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 .95 172.54 99.22" width="172.54" height="99.22" preserveAspectRatio="none">${children}</svg>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size.w} ${size.h}" width="${size.w}mm" height="${size.h}mm"><g transform="translate(${fit.x} ${fit.y}) scale(${fit.scale})">${children}</g></svg>`;
  }
- function placements(guides,partBox,w,h){return guides.map((q,index)=>{const b=partBox(q.panel,q.part),gw=q.w*b.w,gh=q.h*b.h,valid=gw+.001>=w&&gh+.001>=h;return {index,i:q.panel,part:q.part,w,x:q.x*b.w+(gw-w)/2,y:q.y*b.h+(gh-h)/2,valid,gw,gh};});}
+ function placements(guides,partBox,w,h){return guides.map((q,index)=>{
+ const b=partBox(q.panel,q.part),gw=q.w*b.w,gh=q.h*b.h,x=q.x*b.w,y=q.y*b.h;
+ const valid=[gw,gh,x,y].every(Number.isFinite)&&gw>0&&gh>0&&x>=-.001&&y>=-.001&&x+gw<=b.w+.001&&y+gh<=b.h+.001;
+ return {index,i:q.panel,part:q.part,w:gw,h:gh,x,y,valid,gw,gh,belowNominal:gw+.001<w||gh+.001<h};
+ });}
  return {sizes,getITF14,assertValid,build,placements,checkInput,generatedITF};
 })();

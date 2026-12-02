@@ -43,7 +43,9 @@ const CartonProduction=(()=>{
  }
  function makeSpot(ctx,config){const hex=config.color.slice(1).match(/../g).map(n=>parseInt(n,16)/255),alt=cmyk(...hex);const fn=ctx.register(ctx.obj({FunctionType:2,Domain:[0,1],Range:[0,1,0,1,0,1,0,1],C0:[0,0,0,0],C1:alt,N:1}));return ctx.obj(['Separation',PDFLib.PDFName.of(spotName(config.name)),'DeviceCMYK',fn]);}
  async function vectorSource(asset,w,h){
-  const el=asset.vector.cloneNode(true);el.style.cssText='position:absolute;left:-99999px;top:0';el.setAttribute('width',w);el.setAttribute('height',h);document.body.append(el);
+  const el=asset.vector.cloneNode(true);
+  if(asset.autoFill){const [x,y,vw,vh]=el.getAttribute('viewBox').trim().split(/[ ,]+/).map(Number);if(![x,y,vw,vh].every(Number.isFinite)||vw<=0||vh<=0)throw Error('Invalid barcode viewBox');const group=document.createElementNS('http://www.w3.org/2000/svg','g');group.setAttribute('transform','matrix('+[w/vw,0,0,h/vh,-x*w/vw,-y*h/vh].join(' ')+')');while(el.firstChild)group.append(el.firstChild);el.append(group);el.setAttribute('viewBox','0 0 '+w+' '+h);el.removeAttribute('preserveAspectRatio');}
+  el.style.cssText='position:absolute;left:-99999px;top:0';el.setAttribute('width',w);el.setAttribute('height',h);document.body.append(el);
   try{const pdf=new jspdf.jsPDF({unit:'pt',format:[w,h],orientation:w>=h?'landscape':'portrait',compress:true});await pdf.svg(el,{x:0,y:0,width:w,height:h});return pdf.output('arraybuffer');}finally{el.remove();}
  }
  async function vectorForm(doc,bytes,config,plate){
