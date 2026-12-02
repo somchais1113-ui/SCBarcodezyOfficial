@@ -17,58 +17,102 @@
   <script src="assets/home-brand.js" defer></script>
   <link rel="stylesheet" href="assets/home-hero-premium.css?v=3">
   <link rel="stylesheet" href="assets/home-workspace.css?v=4">
-  <link rel="stylesheet" href="assets/home-credibility.css?v=1">
+  <link rel="stylesheet" href="assets/home-credibility.css?v=2">
   <script src="assets/home-credibility.js?v=1" defer></script>
-</head>
+  <link rel="stylesheet" href="assets/home-light-hero.css?v=1">
+  <link rel="stylesheet" href="assets/home-continuity.css?v=1">
+  <link rel="stylesheet" href="assets/home-glass-header.css?v=1">
+<link rel="stylesheet" href="assets/sc-language.css?v=1"><script defer src="assets/sc-locales.js?v=1"></script><script defer src="assets/sc-language.js?v=1"></script>
+<style>
+
+/* Homepage experience: responsive glass nav, continuous theme and progressive motion. */
+:root{scroll-behavior:smooth;--home-header-height:70px;--home-fg:#13243b;--home-muted:#526278;--home-surface:#ffffffb8;--home-border:#dfe5ee;--home-link:#2055b8}
+.brand-header .frame{gap:clamp(8px,1.5vw,22px)}
+.brand-header .brand-suite{display:none}
+.brand-header .home-header-nav{gap:clamp(5px,1.1vw,16px);flex:1;min-width:0}
+.brand-header .home-header-nav a{padding:7px 9px;font-size:13px}
+.brand-header .sc-language-button{margin-left:0}
+.home-theme-toggle{width:36px;height:36px;display:grid;place-items:center;flex:none;padding:0;border:1px solid #cbd8e8;border-radius:50%;background:#ffffffb8;color:#173552;cursor:pointer}
+.home-theme-toggle svg{width:19px;height:19px}.home-theme-toggle .theme-sun{display:none}
+.home-theme-toggle:hover{background:#e8f0fa}
+main.frame>.home-story{display:block;background:transparent;box-shadow:none;border:0;border-radius:0;overflow:visible;padding:clamp(26px,4vw,58px) 0}
+.enterprise-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:25px}
+.enterprise-item{border-top:1px solid var(--home-border);padding:20px 8px 8px}
+.story-number,.about-copy .home-eyebrow{color:var(--home-link);font-size:11px;font-weight:750;letter-spacing:.13em}
+.enterprise-item h3,.about-copy h3{color:var(--home-fg);font-size:18px;margin:10px 0 7px}
+.enterprise-item p,.about-copy>p:not(.home-eyebrow){color:var(--home-muted);font-size:15px;line-height:1.8}
+.about-layout{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);align-items:center;gap:clamp(24px,5vw,70px);border-block:1px solid var(--home-border);padding-block:clamp(25px,4vw,52px)}
+.about-mark{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;color:var(--home-fg)}
+.about-mark img{border-radius:16px}.about-mark p{font-size:clamp(22px,3vw,34px);font-weight:750;letter-spacing:-.04em}.about-mark small{color:var(--home-muted);font-size:10px;letter-spacing:.13em}
+.about-copy h2{font-size:clamp(25px,3vw,40px);color:var(--home-fg);margin:8px 0 15px;line-height:1.35}.about-credit{margin-top:16px}
+html[data-home-theme="dark"]{color-scheme:dark;--home-fg:#e8effc;--home-muted:#b4c4db;--home-surface:#17243bea;--home-border:#33445e;--home-link:#9cbcff;--ink:#e8effc;--muted:#b4c4db;--brand-navy:#e8effc}
+html[data-home-theme="dark"] body{background:#101927;color:var(--home-fg)}
+html[data-home-theme="dark"] .landing-shell{background:radial-gradient(ellipse 75% 520px at 50% 260px,#23365b,transparent),radial-gradient(ellipse 60% 680px at 8% 55%,#252b46,transparent),radial-gradient(ellipse 70% 580px at 70% 95%,#1d304c,transparent),#101927}
+html[data-home-theme="dark"] .landing-shell>.brand-header{background:rgba(17,27,44,.97);border-color:#35445d;box-shadow:0 1px 0 #ffffff10 inset}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html[data-home-theme="dark"] .landing-shell>.brand-header{background:linear-gradient(115deg,#19263dd9,#17253cb0)}}
+html[data-home-theme="dark"] :is(.brand-name,.premium-hero .hero-copy h2,.premium-hero .hero-copy h2 em,.home-section-heading h2,.workspace-heading h2,.workspace-count strong,.module-heading h2,.capability-copy h3,.use-case h3,.footer-lockup){color:var(--home-fg)}
+html[data-home-theme="dark"] :is(.home-header-nav a,.premium-hero .hero-kicker,.premium-hero .hero-description,.premium-controls .hero-count,.premium-controls .hero-count strong,.home-section-heading .home-eyebrow,.home-section-heading>p:last-child,.workspace-heading .workspace-kicker,.workspace-heading .workspace-count,.module-label,.choices .workspace-module .module-body>p,.capability-copy .capability-tag,.capability-copy>p:last-child,.capability-cta,.use-case p,.use-case-foot,.home-site-footer,.footer-columns h3,.footer-columns a,.footer-bottom,.footer-bottom a){color:var(--home-muted)}
+html[data-home-theme="dark"] :is(.brand-header .home-header-nav a:hover,.brand-header .home-header-nav a:focus-visible){background:#2a3b55;color:var(--home-fg)}
+html[data-home-theme="dark"] :is(.home-theme-toggle,.sc-language-button,.premium-controls .hero-nav button,.premium-hero .hero-cta .hero-secondary,.brand-motion-toggle,.workspace-heading .workspace-count,.module-icon){background:#23324c;color:var(--home-fg);border-color:var(--home-border)}
+html[data-home-theme="dark"] .home-theme-toggle .theme-sun{display:block}html[data-home-theme="dark"] .home-theme-toggle .theme-moon{display:none}
+html[data-home-theme="dark"] :is(.choices .workspace-module,.capability-card,.use-case,.choices .module-barcode .module-body nav){background:var(--home-surface);border-color:var(--home-border)}
+html[data-home-theme="dark"] :is(.module-visual,.use-case-foot,.home-site-footer,.footer-bottom,.module-label span:first-child){border-color:var(--home-border)}
+html[data-home-theme="dark"] .choices .module-barcode .module-body nav{background:transparent}
+html[data-home-theme="dark"] .choices .workspace-module .button.solid{background:#2457b9;border-color:#4776d3;color:white}
+html[data-home-theme="dark"] .choices .workspace-module .button.outline{background:#1e2d46;border-color:#516b92;color:#e8effc}
+html[data-home-theme="dark"] :is(.module-label span:first-child,.sc-language-head p){color:#ffac72}
+html[data-home-theme="dark"] :is(.use-case-foot a,.use-case-icon,.footer-columns a:hover,.footer-bottom a:hover){color:var(--home-link)}
+html[data-home-theme="dark"] .brand-name-only{color:#cbd6e6}
+html[data-home-theme="dark"] .brand-marquee-item img{filter:grayscale(1) invert(1);opacity:.84}
+html[data-home-theme="dark"] .capability-photo::after{background:linear-gradient(180deg,#10264329,transparent 45%,#17243b 100%)}
+html[data-home-theme="dark"] #sc-language-dialog{background:#17243b;color:var(--home-fg);border-color:var(--home-border)}
+html[data-home-theme="dark"] :is(.sc-language-head,.sc-language-note){border-color:var(--home-border);color:var(--home-muted)}
+html[data-home-theme="dark"] :is(.sc-language-head h2,#sc-language-dialog .sc-language-close,#sc-language-dialog .sc-language-grid button,.sc-language-code){background:#17243b;color:var(--home-fg);border-color:var(--home-border)}
+html[data-home-theme="dark"] #sc-language-dialog .sc-language-grid button:hover{background:#23324c}
+html[data-home-theme="dark"] #sc-language-dialog .sc-language-grid button[aria-pressed=true]{background:#473021;color:#ffc196;border-color:#af6f40}
+html[data-home-theme="dark"] .sc-language-grid small{color:var(--home-muted)}
+@media(max-width:900px){:root{--home-header-height:101px}.brand-header .frame{width:calc(100% - 28px);height:auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:52px auto;gap:0 8px;align-items:center}.brand-header .brand-lockup{grid-column:1;grid-row:1}.brand-header .home-theme-toggle{grid-column:2;grid-row:1}.brand-header .sc-language-button{grid-column:3;grid-row:1}.brand-header .home-header-nav{grid-column:1/-1;grid-row:2;justify-content:flex-start;overflow-x:auto;scrollbar-width:thin;margin:0;padding:0 0 7px;gap:8px}.brand-header .home-header-nav a,.brand-header .home-header-nav a:last-child{display:block;flex:none;padding:6px 9px;font-size:12px}.enterprise-grid{grid-template-columns:1fr;gap:8px}.about-layout{grid-template-columns:1fr;gap:20px}.about-mark{align-items:flex-start;text-align:left}}
+@media(max-width:350px){.brand-header .brand-name{font-size:14px}.brand-header .brand-symbol{width:27px;height:27px}.home-theme-toggle{width:32px;height:32px}}
+@media(prefers-reduced-motion:no-preference){.home-reveal{opacity:0;transform:translateY(18px);transition:opacity .65s cubic-bezier(.2,.7,.2,1),transform .65s cubic-bezier(.2,.7,.2,1);transition-delay:var(--reveal-delay,0ms)}.home-reveal.is-visible,.home-reveal:focus-within{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}.home-reveal{opacity:1;transform:none;transition:none}}
+@media print{.home-theme-toggle{display:none}.home-reveal{opacity:1!important;transform:none!important}}
+
+</style>
+<script>(()=>{const root=document.documentElement,key='scbarcodezy.home-theme.v1';let theme='light';try{const v=localStorage.getItem(key);if(v==='dark'||v==='light')theme=v}catch{}root.dataset.homeTheme=theme;
+document.addEventListener('DOMContentLoaded',()=>{Object.assign(window.SC_LOCALES?.en||{},{"องค์กร":"Enterprise","เกี่ยวกับเรา":"About Us","โหมดมืด":"Dark mode","เมนูหน้าแรก":"Main navigation","เครื่องมือสำหรับทีมที่ทำงานร่วมกัน":"Tools for teams working together","เชื่อมงานออกแบบ ข้อมูลสินค้า และการเตรียมไฟล์ผลิตในกระบวนการเดียวกัน เพื่อให้ทีมใช้แนวทางที่สอดคล้องกัน":"Connect design, product data and production preparation in a consistent workflow across teams.","มาตรฐานแบรนด์":"Brand consistency","ใช้ Brand DNA และแม่แบบเป็นจุดเริ่มต้นของงานออกแบบและแพ็กเกจจิ้ง":"Use Brand DNA and templates as a starting point for design and packaging.","ข้อมูลสินค้าจำนวนมาก":"Product data at scale","จัดการบาร์โค้ดจาก Excel และตรวจสอบ Check Digit ก่อนนำไปใช้งาน":"Process barcodes from Excel and validate check digits before use.","ส่งต่องานผลิต":"Production handoff","เตรียม Artwork และไฟล์ตามขนาดจริงด้วยเครื่องมือที่เหมาะกับแต่ละงาน":"Prepare actual-size artwork and files with tools suited to each task.","ออกแบบจากโจทย์ของคนทำงานจริง":"Built around real production challenges","SC Barcodezy คือชุดเครื่องมือที่พัฒนาเพื่อเชื่อมความคิดสร้างสรรค์กับความเป็นไปได้ในการผลิต ลดขั้นตอนซ้ำ และช่วยให้การเตรียมงานออกแบบมีระบบมากขึ้น":"SC Barcodezy is a tool suite designed to connect creativity with production feasibility, reduce repetitive tasks and make design preparation more systematic.","แนวคิดของเรา":"Our approach","ความแม่นยำในการเตรียมงาน · ความยืดหยุ่นในการแก้ไข · การนำไปใช้งานจริง":"Precision in preparation · flexibility in editing · practical application","พัฒนาโดย":"Developed by"});
+const b=document.querySelector('.home-theme-toggle');function apply(t,persist=false){root.dataset.homeTheme=t;b.setAttribute('aria-pressed',String(t==='dark'));if(persist)try{localStorage.setItem(key,t)}catch{}}apply(theme);b.addEventListener('click',()=>apply(root.dataset.homeTheme==='dark'?'light':'dark',true));window.addEventListener('storage',e=>{if(e.key===key&&(e.newValue==='dark'||e.newValue==='light'))apply(e.newValue)});
+if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+const nodes=[...document.querySelectorAll('.workspace-heading,.workspace-module,.home-supported .home-section-heading,.brand-marquee,.home-capabilities .home-section-heading,.capability-card,.capability-cta,.home-use-cases .home-section-heading,.use-case,.home-enterprise .home-section-heading,.enterprise-item,.about-layout,.final-cta-card')];
+const observer=new IntersectionObserver(records=>{for(const r of records)if(r.isIntersecting){r.target.classList.add('is-visible');observer.unobserve(r.target)}},{threshold:.08,rootMargin:'0px 0px -12px 0px'});
+for(const el of nodes){if(el.getBoundingClientRect().top<innerHeight)continue;el.classList.add('home-reveal');const siblings=[...el.parentElement.children].filter(x=>nodes.includes(x));el.style.setProperty('--reveal-delay',Math.min(siblings.indexOf(el)*70,140)+'ms');observer.observe(el)}
+},{once:true});})();</script>
+<style>.brand-header .brand-lockup{text-decoration:none;color:inherit}.brand-header .home-header-nav a[aria-current=page]{color:var(--home-link);background:#2055b810}html[data-home-theme=dark] .brand-header .home-header-nav a[aria-current=page]{color:#b5caff;background:#a0bcff18}</style></head>
 <body>
   <div class="ambient" aria-hidden="true"></div>
-  <div class="landing-shell"><header class="brand-header"><div class="frame"><div class="brand-lockup"><img class="brand-symbol" src="assets/favicon.svg" width="42" height="42" alt=""><span class="brand-name">SC Barcodezy<span class="brand-dot">.</span></span></div><span class="brand-suite">DESIGN &amp; PRODUCTION SUITE</span><img class="original-brand" src="assets/sc-barcodedzy.png" width="630" height="228" alt="SC Barcodezy"></div></header>
+  <div class="landing-shell"><header class="brand-header"><div class="frame"><a class="brand-lockup" href="index.html" aria-label="SC Barcodezy Home"><img class="brand-symbol" src="assets/favicon.svg" width="42" height="42" alt=""><span class="brand-name">SC Barcodezy<span class="brand-dot">.</span></span></a><nav class="home-header-nav" aria-label="Main navigation"><a href="tools.html">Tools</a><a href="features.html">Features</a><a href="enterprise.html">Enterprise</a><a href="about.html">About Us</a></nav><button class="home-theme-toggle" type="button" aria-label="โหมดมืด" aria-pressed="false" title="โหมดมืด"><svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.7 8.7 0 1 0 10.7 10.7Z"/></svg><svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><span class="brand-suite">DESIGN &amp; PRODUCTION SUITE</span></div></header>
   <main class="frame">
     <h1 class="visually-hidden">SC Barcodezy — Design &amp; Production</h1>
     <div class="brand-hero premium-hero" id="brand-hero" role="region" aria-roledescription="carousel" aria-label="SC Barcodezy — จุดเด่นของโปรแกรม" tabindex="0">
 <div class="hero-slides">
 <div class="hero-slide premium-slide is-active" role="group" aria-roledescription="slide" aria-label="1 / 5" aria-hidden="false">
-  <div class="premium-image-layer" aria-hidden="true"><img class="premium-photo" src="assets/hero/overview.webp?v=bbb033c2" alt="" width="1600" height="900" style="--photo-position:50% 50%" fetchpriority="high" decoding="async"></div>
-  <div class="premium-overlay" aria-hidden="true"></div>
-  <div class="hero-copy premium-copy"><p class="hero-kicker">DESIGN &amp; PRODUCTION SUITE</p><h2>From Design. To Production.</h2><p class="hero-description">เครื่องมือสำหรับสร้าง แก้ไข และเตรียม Artwork เพื่อกระบวนการผลิตจริง</p><div class="hero-cta"><a class="hero-primary" href="barcode.html">เริ่มสร้างบาร์โค้ด <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="hero-secondary" href="#production-workspace">ดูเครื่องมือทั้งหมด</a></div></div>
+  <div class="hero-copy premium-copy"><p class="hero-kicker">DESIGN &amp; PRODUCTION SUITE</p><h2>From Design.<br><em>To Production.</em></h2><p class="hero-description">เครื่องมือสำหรับสร้าง แก้ไข และเตรียม Artwork เพื่อกระบวนการผลิตจริง</p><div class="hero-cta"><a class="hero-primary" href="barcode.html">เริ่มสร้างบาร์โค้ด <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="hero-secondary" href="#production-workspace">ดูเครื่องมือทั้งหมด</a></div></div>
 </div>
 <div class="hero-slide premium-slide" role="group" aria-roledescription="slide" aria-label="2 / 5" aria-hidden="true" inert>
-  <div class="premium-image-layer" aria-hidden="true"><img class="premium-photo" src="assets/hero/barcode.webp?v=6f1c1fb3" alt="" width="1600" height="900" style="--photo-position:50% 50%" fetchpriority="low" decoding="async"></div>
-  <div class="premium-overlay" aria-hidden="true"></div>
   <div class="hero-copy premium-copy"><p class="hero-kicker">BARCODE GENERATOR</p><h2>Precision in Every Code.</h2><p class="hero-description">สร้างบาร์โค้ดใบเดียว หรือสร้างหลายรายการจาก Excel อย่างเป็นระบบ</p><div class="hero-cta"><a class="hero-primary" href="barcode.html">สร้างบาร์โค้ด <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="hero-secondary" href="#production-workspace">ดูเครื่องมือทั้งหมด</a></div></div>
 </div>
 <div class="hero-slide premium-slide" role="group" aria-roledescription="slide" aria-label="3 / 5" aria-hidden="true" inert>
-  <div class="premium-image-layer" aria-hidden="true"><img class="premium-photo" src="assets/hero/template.webp?v=435ebbc7" alt="" width="1600" height="900" style="--photo-position:50% 50%" fetchpriority="low" decoding="async"></div>
-  <div class="premium-overlay" aria-hidden="true"></div>
   <div class="hero-copy premium-copy"><p class="hero-kicker">TEMPLATE STUDIO</p><h2>Edit Smarter. Work Faster.</h2><p class="hero-description">แก้ไขข้อความ ราคา และบาร์โค้ดบนฉลากเดิม โดยไม่ต้องเริ่มต้นใหม่</p><div class="hero-cta"><a class="hero-primary" href="studio.html">เปิด Template Studio <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="hero-secondary" href="#production-workspace">ดูเครื่องมือทั้งหมด</a></div></div>
 </div>
 <div class="hero-slide premium-slide" role="group" aria-roledescription="slide" aria-label="4 / 5" aria-hidden="true" inert>
-  <div class="premium-image-layer" aria-hidden="true"><img class="premium-photo" src="assets/hero/carton.webp?v=68ad9954" alt="" width="1600" height="900" style="--photo-position:50% 50%" fetchpriority="low" decoding="async"></div>
-  <div class="premium-overlay" aria-hidden="true"></div>
   <div class="hero-copy premium-copy"><p class="hero-kicker">CARTON STUDIO</p><h2>From Flat. To Form.</h2><p class="hero-description">ออกแบบแบบคลี่และจัดวางกราฟิกบนกล่องลังตามขนาดงาน</p><div class="hero-cta"><a class="hero-primary" href="carton.html">เปิด Carton Studio <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="hero-secondary" href="#production-workspace">ดูเครื่องมือทั้งหมด</a></div></div>
 </div>
 <div class="hero-slide premium-slide" role="group" aria-roledescription="slide" aria-label="5 / 5" aria-hidden="true" inert>
-  <div class="premium-image-layer" aria-hidden="true"><img class="premium-photo" src="assets/hero/sticker.webp?v=ce558ccc" alt="" width="1600" height="900" style="--photo-position:50% 50%" fetchpriority="low" decoding="async"></div>
-  <div class="premium-overlay" aria-hidden="true"></div>
   <div class="hero-copy premium-copy"><p class="hero-kicker">STICKER STUDIO</p><h2>Every Layout. Production Ready.</h2><p class="hero-description">จัดเรียง Artwork และเส้น Die-cut แยกจากกันสำหรับงานพิมพ์และตัด</p><div class="hero-cta"><a class="hero-primary" href="sticker.html">เปิด Sticker Studio <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="hero-secondary" href="#production-workspace">ดูเครื่องมือทั้งหมด</a></div></div>
 </div>
 </div>
 <div class="hero-controls premium-controls"><span class="hero-count" aria-hidden="true"><strong>01</strong><span> / 05</span></span><div class="hero-nav" role="group" aria-label="ควบคุม Banner"><button type="button" class="hero-prev" aria-label="Banner ก่อนหน้า"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6 8 12l6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="hero-toggle" aria-label="หยุดเล่น Banner" aria-pressed="false"><span aria-hidden="true">Ⅱ</span></button><button type="button" class="hero-next" aria-label="Banner ถัดไป"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="hero-progress" role="group" aria-label="เลือก Banner"><button type="button" class="hero-step is-current" aria-label="Banner 1: DESIGN &amp; PRODUCTION SUITE" aria-pressed="true"><span></span></button><button type="button" class="hero-step" aria-label="Banner 2: BARCODE GENERATOR" aria-pressed="false"><span></span></button><button type="button" class="hero-step" aria-label="Banner 3: TEMPLATE STUDIO" aria-pressed="false"><span></span></button><button type="button" class="hero-step" aria-label="Banner 4: CARTON STUDIO" aria-pressed="false"><span></span></button><button type="button" class="hero-step" aria-label="Banner 5: STICKER STUDIO" aria-pressed="false"><span></span></button></div><a class="hero-scroll" href="#production-workspace">เลื่อนดูเครื่องมือ <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
 </div>
     
-    <section class="home-supported" aria-labelledby="supported-title">
-  <div class="home-section-inner"><div class="home-section-heading"><p class="home-eyebrow">BRAND DNA</p><h2 id="supported-title">พัฒนาจากความเข้าใจในงานออกแบบและงานผลิตจริง</h2><p>SC Barcodezy เชื่อมองค์ประกอบแบรนด์ โครงสร้างกล่อง และข้อมูลสินค้าเข้ากับเครื่องมือเตรียมไฟล์ผลิต เพื่อให้ทีมออกแบบทำงานได้อย่างต่อเนื่องและเป็นระบบ</p></div>
-  <div class="brand-marquee" aria-label="แบรนด์ที่รองรับใน Brand DNA"><div class="brand-marquee-track"><ul class="brand-marquee-group"><li class="brand-marquee-item"><img src="assets/home-brands/quantum.svg" alt="Quantum" width="180" height="65" loading="lazy" decoding="async"></li><li class="brand-marquee-item"><img src="assets/home-brands/elephant.svg" alt="Elephant" width="180" height="65" loading="lazy" decoding="async"></li><li class="brand-marquee-item"><span class="brand-name-only">Kioku</span></li><li class="brand-marquee-item"><img src="assets/home-brands/elfen-glow.svg" alt="Elfen Glow" width="180" height="65" loading="lazy" decoding="async"></li><li class="brand-marquee-item"><img src="assets/home-brands/elfen-luna.svg" alt="Elfen Plus Luna" width="180" height="65" loading="lazy" decoding="async"></li></ul><ul class="brand-marquee-group" aria-hidden="true"><li class="brand-marquee-item"><img src="assets/home-brands/quantum.svg" alt="" width="180" height="65" loading="lazy" decoding="async"></li><li class="brand-marquee-item"><img src="assets/home-brands/elephant.svg" alt="" width="180" height="65" loading="lazy" decoding="async"></li><li class="brand-marquee-item"><span class="brand-name-only">Kioku</span></li><li class="brand-marquee-item"><img src="assets/home-brands/elfen-glow.svg" alt="" width="180" height="65" loading="lazy" decoding="async"></li><li class="brand-marquee-item"><img src="assets/home-brands/elfen-luna.svg" alt="" width="180" height="65" loading="lazy" decoding="async"></li></ul></div></div>
-  <div class="brand-marquee-footer"><small>ตัวอย่างแบรนด์และแม่แบบที่ระบบรองรับ</small><button type="button" class="brand-motion-toggle" aria-label="หยุดเลื่อนโลโก้" aria-pressed="false" hidden><span aria-hidden="true">Ⅱ</span></button></div></div>
-</section>
-<section class="home-capabilities" aria-labelledby="capabilities-title">
-  <div class="home-section-inner"><div class="home-section-heading"><p class="home-eyebrow">BUILT FOR PRODUCTION</p><h2 id="capabilities-title">เชื่อมทุกขั้นตอน จากงานออกแบบสู่การผลิต</h2><p>เครื่องมือที่ช่วยลดขั้นตอนงานซ้ำ จัดการ Artwork และตรวจสอบแบบก่อนส่งผลิต โดยคำนึงถึงขนาดจริง ความยืดหยุ่นในการแก้ไข และความต้องการของงานพิมพ์</p></div>
-  <div class="capability-grid">
-    <article class="capability-card"><div class="capability-photo"><img src="assets/hero/barcode.webp?v=6f1c1fb3" alt="" loading="lazy" decoding="async"><div class="capability-focus" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div><div class="capability-copy"><p class="capability-tag">01 / AUTOMATION</p><h3>ลดงานซ้ำ ด้วย Barcode Automation</h3><p>สร้าง EAN-13 และ GTIN หลายระดับ รองรับข้อมูลจาก Excel ตรวจ Check Digit และจัดวาง ITF-14 บนตำแหน่ง Brand DNA ของกล่องโดยอัตโนมัติ</p></div></article>
-    <article class="capability-card"><div class="capability-photo"><img src="assets/hero/carton.webp?v=68ad9954" alt="" loading="lazy" decoding="async"><div class="capability-focus" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div><div class="capability-copy"><p class="capability-tag">02 / DESIGN WORKFLOW</p><h3>จัดการ Artwork ให้เป็นระบบ</h3><p>แก้ไขฉลากจากภาพหรือ PDF ด้วย Template Studio ใช้ Brand DNA กับแบบคลี่กล่องตามขนาดจริง และตรวจตำแหน่งกราฟิกผ่าน 3D Preview ก่อนส่งต่อ</p></div></article>
-    <article class="capability-card"><div class="capability-photo"><img src="assets/hero/sticker.webp?v=ce558ccc" alt="" loading="lazy" decoding="async"><div class="capability-focus" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div><div class="capability-copy"><p class="capability-tag">03 / PRODUCTION OUTPUT</p><h3>เตรียมไฟล์สำหรับขั้นตอนผลิต</h3><p>จัดแผ่นสติกเกอร์ แยก Artwork และ Die-cut เลือก CMYK, K100 หรือ Spot ใน Carton Studio และส่งออก PDF 1:1, SVG, Production ZIP หรือ Mockup ตามเครื่องมือที่ใช้</p></div></article>
-  </div><div class="capability-cta"><p>เลือกเครื่องมือให้เหมาะกับงานของคุณ ตั้งแต่ฉลากสินค้าไปจนถึงงานแพ็กเกจจิ้ง</p><a href="#production-workspace" class="capability-button">สำรวจเครื่องมือทั้งหมด <span aria-hidden="true">→</span></a></div></div>
-</section>
     <div class="workspace-heading" id="production-workspace"><div class="workspace-intro"><p class="workspace-kicker">PRODUCTION WORKSPACE</p><h2>เครื่องมือสำหรับงานผลิต<span class="workspace-period">.</span></h2></div><span class="workspace-count"><strong>04</strong><span>TOOLS</span></span></div>
     <div class="choices">
       <section class="workspace-module module-barcode" aria-labelledby="barcode-title">
@@ -103,8 +147,46 @@
  <div class="body module-body"><p>จัดเรียง Artwork บนแผ่น 1 × 1 เมตร แยกกราฟิกและเส้น Die-cut</p><nav><a class="button solid" href="sticker.html">เปิด Sticker Studio <span aria-hidden="true">→</span></a></nav></div>
  </section>
     </div>
+    <section class="home-supported" aria-labelledby="supported-title">
+  <div class="home-section-inner"><div class="home-section-heading"><p class="home-eyebrow">BRAND DNA</p><h2 id="supported-title">พัฒนาจากความเข้าใจในงานออกแบบและงานผลิตจริง</h2><p>SC Barcodezy เชื่อมองค์ประกอบแบรนด์ โครงสร้างกล่อง และข้อมูลสินค้าเข้ากับเครื่องมือเตรียมไฟล์ผลิต เพื่อให้ทีมออกแบบทำงานได้อย่างต่อเนื่องและเป็นระบบ</p></div>
+  <div class="brand-marquee" aria-label="แบรนด์ที่รองรับใน Brand DNA"><div class="brand-marquee-track"><ul class="brand-marquee-group"><li class="brand-marquee-item"><img src="assets/home-brands/quantum.svg" alt="Quantum" width="180" height="65" loading="lazy" decoding="async"></li><li class="brand-marquee-item"><img src="assets/home-brands/elephant.svg" alt="Elephant" width="180" height="65" loading="lazy" decoding="async"></li><li class="brand-marquee-item"><span class="brand-name-only">Kioku</span></li><li class="brand-marquee-item"><img src="assets/home-brands/elfen-glow.svg" alt="Elfen Glow" width="180" height="65" loading="lazy" decoding="async"></li><li class="brand-marquee-item"><img src="assets/home-brands/elfen-luna.svg" alt="Elfen Plus Luna" width="180" height="65" loading="lazy" decoding="async"></li></ul><ul class="brand-marquee-group" aria-hidden="true"><li class="brand-marquee-item"><img src="assets/home-brands/quantum.svg" alt="" width="180" height="65" loading="lazy" decoding="async"></li><li class="brand-marquee-item"><img src="assets/home-brands/elephant.svg" alt="" width="180" height="65" loading="lazy" decoding="async"></li><li class="brand-marquee-item"><span class="brand-name-only">Kioku</span></li><li class="brand-marquee-item"><img src="assets/home-brands/elfen-glow.svg" alt="" width="180" height="65" loading="lazy" decoding="async"></li><li class="brand-marquee-item"><img src="assets/home-brands/elfen-luna.svg" alt="" width="180" height="65" loading="lazy" decoding="async"></li></ul></div></div>
+  <div class="brand-marquee-footer"><button type="button" class="brand-motion-toggle" aria-label="หยุดเลื่อนโลโก้" aria-pressed="false" hidden><span aria-hidden="true">Ⅱ</span></button></div></div>
+</section>
+
+    <section class="home-capabilities" aria-labelledby="capabilities-title">
+  <div class="home-section-inner"><div class="home-section-heading"><p class="home-eyebrow">BUILT FOR PRODUCTION</p><h2 id="capabilities-title">เชื่อมทุกขั้นตอน จากงานออกแบบสู่การผลิต</h2><p>เครื่องมือที่ช่วยลดขั้นตอนงานซ้ำ จัดการ Artwork และตรวจสอบแบบก่อนส่งผลิต โดยคำนึงถึงขนาดจริง ความยืดหยุ่นในการแก้ไข และความต้องการของงานพิมพ์</p></div>
+  <div class="capability-grid">
+    <article class="capability-card"><div class="capability-photo"><img src="assets/hero/barcode.webp?v=6f1c1fb3" alt="" loading="lazy" decoding="async"><div class="capability-focus" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div><div class="capability-copy"><p class="capability-tag">01 / AUTOMATION</p><h3>ลดงานซ้ำ ด้วย Barcode Automation</h3><p>สร้าง EAN-13 และ GTIN หลายระดับ รองรับข้อมูลจาก Excel ตรวจ Check Digit และจัดวาง ITF-14 บนตำแหน่ง Brand DNA ของกล่องโดยอัตโนมัติ</p></div></article>
+    <article class="capability-card"><div class="capability-photo"><img src="assets/hero/carton.webp?v=68ad9954" alt="" loading="lazy" decoding="async"><div class="capability-focus" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div><div class="capability-copy"><p class="capability-tag">02 / DESIGN WORKFLOW</p><h3>จัดการ Artwork ให้เป็นระบบ</h3><p>แก้ไขฉลากจากภาพหรือ PDF ด้วย Template Studio ใช้ Brand DNA กับแบบคลี่กล่องตามขนาดจริง และตรวจตำแหน่งกราฟิกผ่าน 3D Preview ก่อนส่งต่อ</p></div></article>
+    <article class="capability-card"><div class="capability-photo"><img src="assets/hero/sticker.webp?v=ce558ccc" alt="" loading="lazy" decoding="async"><div class="capability-focus" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div><div class="capability-copy"><p class="capability-tag">03 / PRODUCTION OUTPUT</p><h3>เตรียมไฟล์สำหรับขั้นตอนผลิต</h3><p>จัดแผ่นสติกเกอร์ แยก Artwork และ Die-cut เลือก CMYK, K100 หรือ Spot ใน Carton Studio และส่งออก PDF 1:1, SVG, Production ZIP หรือ Mockup ตามเครื่องมือที่ใช้</p></div></article>
+  </div><div class="capability-cta"><p>เลือกเครื่องมือให้เหมาะกับงานของคุณ ตั้งแต่ฉลากสินค้าไปจนถึงงานแพ็กเกจจิ้ง</p><a href="#production-workspace" class="capability-button">สำรวจเครื่องมือทั้งหมด <span aria-hidden="true">→</span></a></div></div>
+</section>
+    <section class="home-use-cases" aria-labelledby="use-cases-title">
+  <div class="home-section-inner">
+    <div class="home-section-heading"><p class="home-eyebrow">DESIGNED FOR YOUR WORKFLOW</p><h2 id="use-cases-title">ตอบโจทย์คนทำงานในทุกขั้นตอน</h2></div>
+    <div class="use-case-grid">
+      <article class="use-case"><span class="use-case-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m4 16 12-12 4 4L8 20H4zM13 7l4 4M4 20h16"/></svg></span><h3>Design &amp; Creative</h3><p>ลดเวลาสร้างฉลากและแก้ไขข้อมูลสินค้า ใช้แม่แบบเดิมให้เกิดประโยชน์ และตรวจสอบกราฟิกก่อนส่งต่อให้ทีมผลิต</p><div class="use-case-foot"><span>สำหรับทีมออกแบบ</span><a href="studio.html">Template Studio →</a></div></article>
+      <article class="use-case"><span class="use-case-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 3 9 5v9l-9 5-9-5V8zM3 8l9 5 9-5M12 13v9M7 5l9 5"/></svg></span><h3>Packaging &amp; Production</h3><p>จัดการแบบคลี่กล่องและเส้นไดคัทตามขนาดจริง ตรวจตำแหน่ง Artwork และส่งออกไฟล์ที่เหมาะกับขั้นตอนผลิต</p><div class="use-case-foot"><span>สำหรับทีมแพ็กเกจจิ้งและงานผลิต</span><a href="carton.html">Carton Studio →</a></div></article>
+      <article class="use-case"><span class="use-case-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 5v14M7 5v14M10 5v14M14 5v14M17 5v14M20 5v14"/></svg></span><h3>Product &amp; Operations</h3><p>จัดการบาร์โค้ดหลายรายการจาก Excel ตรวจ Check Digit และลดขั้นตอนซ้ำเมื่อต้องเตรียมข้อมูลสินค้าจำนวนมาก</p><div class="use-case-foot"><span>สำหรับทีมข้อมูลสินค้า</span><a href="barcode.html?mode=batch">Batch Barcode →</a></div></article>
+    </div>
+  </div>
+</section>
+<section class="home-final-cta" aria-label="เริ่มใช้งาน SC Barcodezy">
+  <div class="home-section-inner final-cta-grid">
+    <article class="final-cta-card final-cta-dark"><h2>เลือกเครื่องมือให้ตรงกับงาน</h2><p>ตั้งแต่ Barcode, Template, Carton ไปจนถึง Sticker Studio สำรวจความสามารถและเริ่มต้นจากเครื่องมือที่เหมาะกับคุณ</p><a href="#production-workspace">สำรวจเครื่องมือ <span aria-hidden="true">→</span></a></article>
+    <article class="final-cta-card final-cta-blue"><h2>เริ่มสร้างงานของคุณได้เลย</h2><p>สร้างบาร์โค้ดใบแรกหรือจัดการข้อมูลสินค้าหลายรายการ แล้วนำ Artwork ไปตรวจสอบและเตรียมไฟล์ผลิต</p><a href="barcode.html">เริ่มสร้างบาร์โค้ด <span aria-hidden="true">→</span></a></article>
+  </div>
+</section>
   </main>
-  <footer class="credit frame" lang="en">Create and Develop by Somchai Somphiw-SCworks</footer>
+  <footer class="home-site-footer"><div class="home-section-inner">
+    <div class="footer-columns">
+      <div class="footer-brand"><div class="footer-lockup"><img src="assets/favicon.svg" width="32" height="32" alt=""><strong>SC Barcodezy.</strong></div><p>Design &amp; Production Suite</p><p>เครื่องมือสำหรับงานออกแบบ ฉลาก และแพ็กเกจจิ้ง</p></div>
+      <div><h3>PLATFORM</h3><a href="barcode.html">Barcode Generator</a><a href="studio.html">Template Studio</a><a href="carton.html">Carton Studio</a><a href="sticker.html">Sticker Studio</a></div>
+      <div><h3>WORKFLOW</h3><a href="barcode.html">สร้างบาร์โค้ดใบเดียว</a><a href="barcode.html?mode=batch">สร้างบาร์โค้ดเป็นชุด</a><a href="carton.html">Brand DNA &amp; Dieline</a><a href="sticker.html">Sticker Layout</a></div>
+      <div><h3>EXPLORE</h3><a href="tools.html">Tools</a><a href="features.html">Features</a><a href="enterprise.html">Enterprise</a><a href="about.html">About Us</a></div>
+    </div>
+    <div class="footer-bottom"><span>Create and Develop by Somchai Somphiw-SCworks</span><a href="#brand-hero" aria-label="กลับด้านบน">↑ กลับด้านบน</a></div>
+  </div></footer>
   </div>
 </body>
 </html>

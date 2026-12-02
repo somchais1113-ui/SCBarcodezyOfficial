@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const c=read('assets/home-credibility.css'),h=read('index.html');
+assert.ok(c.includes('.choices .workspace-module.module-barcode .module-visual{grid-column:2;grid-row:1/4}'));
+assert.ok(c.includes('.choices .module-barcode .module-body nav{grid-column:1;grid-row:3;grid-template-columns:repeat(2,minmax(0,1fr))'));
+assert.ok(c.includes('@media(max-width:600px)'));
+assert.ok(c.includes('.module-visual{grid-column:1;grid-row:4;'));
+assert.ok(h.includes('assets/home-credibility.css?v=2'));
+const s=h.slice(h.indexOf('class="workspace-module module-barcode"'),h.indexOf('class="workspace-module module-studio"'));
+assert.ok(s.includes('data-motion="barcode"'));assert.ok(s.includes('href="barcode.html"'));assert.ok(s.includes('href="barcode.html?mode=batch"'));
+console.log('Barcode horizontal card: full-height right stage, left-only aligned actions and narrow-screen fallback passed');

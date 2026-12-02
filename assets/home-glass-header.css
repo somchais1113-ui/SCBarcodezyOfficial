@@ -1,0 +1,23 @@
+/* Homepage only: persistent, lightweight glass navigation. */
+:root{--home-header-height:70px;scroll-padding-top:calc(var(--home-header-height) + 14px)}
+.landing-shell>.brand-header{
+ position:sticky;top:0;z-index:100;
+ background:rgba(249,251,255,.97);
+ border-bottom:1px solid rgba(166,183,209,.3);
+ box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 5px 18px rgba(32,53,88,.045);
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .landing-shell>.brand-header{
+  background:linear-gradient(115deg,rgba(255,255,255,.69),rgba(240,246,255,.46) 65%,rgba(255,255,255,.62));
+  -webkit-backdrop-filter:blur(20px) saturate(155%);
+  backdrop-filter:blur(20px) saturate(155%);
+ }
+}
+.brand-header .home-header-nav a{border-radius:999px;padding:7px 12px;transition:background-color .18s,color .18s}
+.brand-header .home-header-nav a:hover,.brand-header .home-header-nav a:focus-visible{background:rgba(255,255,255,.62);color:#2055b8}
+.brand-header .home-header-nav a:focus-visible{outline:2px solid #2055b8;outline-offset:2px}
+main.frame>.workspace-heading{scroll-margin-top:0}
+@media(max-width:790px){:root{--home-header-height:60px}.brand-header .home-header-nav a{padding:6px 8px}}
+@media(max-width:420px){:root{--home-header-height:56px}.brand-header .home-header-nav a{padding:5px 3px}}
+@media(prefers-reduced-motion:reduce){.brand-header .home-header-nav a{transition:none}}
+@media print{.landing-shell>.brand-header{position:static;backdrop-filter:none;-webkit-backdrop-filter:none;background:white;box-shadow:none}}

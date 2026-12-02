@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const h=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),c=fs.readFileSync(path.join(__dirname,'..','assets/home-light-hero.css'),'utf8');
+assert.equal((h.match(/class="hero-slide premium-slide/g)||[]).length,5);
+assert.equal((h.match(/class="hero-step/g)||[]).length,5);
+assert.equal((h.match(/class="hero-primary"/g)||[]).length,5);
+assert.ok(h.includes('From Design.<br><em>To Production.</em>'));
+assert.ok(h.includes('assets/home-light-hero.css?v=1'));
+assert.ok(!h.includes('class="premium-image-layer"'));
+assert.ok(c.includes('radial-gradient')&&c.includes('text-align:center'));
+assert.ok(c.includes('prefers-reduced-motion:reduce'));
+assert.ok(h.includes('href="#production-workspace"')&&h.includes('href="#capabilities-title"'));
+assert.equal((h.match(/class="workspace-module module-/g)||[]).length,4);
+console.log('Light homepage hero: 5 slides, controls, CTAs, gradient and 4 modules preserved');

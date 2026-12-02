@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const h=read('index.html'),c=read('assets/home-glass-header.css');
+assert.ok(h.includes('assets/home-glass-header.css?v=1'));
+assert.ok(h.indexOf('assets/home-continuity.css')<h.indexOf('assets/home-glass-header.css'));
+assert.ok(c.includes('position:sticky;top:0;z-index:100'));
+assert.ok(c.includes('-webkit-backdrop-filter:blur(20px) saturate(155%)'));
+assert.ok(c.includes('background:rgba(249,251,255,.97)'));
+assert.ok(c.includes('scroll-padding-top:calc(var(--home-header-height) + 14px)'));
+assert.ok(c.includes('--home-header-height:56px'));
+assert.ok(c.includes('prefers-reduced-motion:reduce'));
+assert.ok(h.includes('href="#production-workspace"')&&h.includes('href="#capabilities-title"'));
+console.log('Sticky glass header: CSS, responsive offsets, fallback and navigation passed');

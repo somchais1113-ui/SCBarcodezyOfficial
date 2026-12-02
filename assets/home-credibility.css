@@ -36,12 +36,24 @@ main.frame>.home-capabilities{background:radial-gradient(ellipse at 50% 6%,#e5ed
 .capability-cta{text-align:center;margin:clamp(28px,4vw,48px) auto 0;color:#526278}
 .capability-button{display:inline-flex;align-items:center;gap:15px;padding:11px 23px;background:#2055b8;color:white;text-decoration:none;border-radius:30px;font-size:14px;font-weight:650;margin-top:17px}
 .capability-button:hover{background:#153e8e}
-/* Barcode actions: span the card width, keep both buttons in a single row. */
-.choices .module-barcode{grid-template-rows:auto 1fr auto}
-.choices .module-barcode .module-body{display:contents}
+/* Barcode card: keep the two actions entirely in the left column.
+   The original animated stage occupies the full height of the right column. */
+.choices .workspace-module.module-barcode{grid-template-rows:auto minmax(0,1fr) auto}
+.choices .workspace-module.module-barcode .module-visual{grid-column:2;grid-row:1/4}
+.choices .workspace-module.module-barcode .module-body{display:contents}
 .choices .module-barcode .module-body>p{grid-column:1;grid-row:2;margin:0;padding:0 16px 10px}
-.choices .module-barcode .module-body nav{grid-column:1/-1;grid-row:3;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;padding:11px 16px 15px;gap:8px;border-top:1px solid #e0e7ee;background:#fff}
-.choices .module-barcode .module-body nav .button{white-space:nowrap;min-width:0;min-height:40px}
+.choices .module-barcode .module-body nav{grid-column:1;grid-row:3;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;padding:11px 10px 13px;gap:6px;border-top:1px solid #e0e7ee;background:#fff}
+.choices .module-barcode .module-body nav .button{white-space:nowrap;min-width:0;min-height:40px;padding-inline:9px;gap:4px}
+.choices .module-barcode .module-body nav .button span{font-size:16px}
+@media(min-width:961px) and (max-width:1200px){.choices .module-barcode .module-body nav{padding-inline:8px;gap:5px}.choices .module-barcode .module-body nav .button{font-size:11px;padding-inline:6px;gap:3px}.choices .module-barcode .module-body nav .button span{font-size:13px}}
+/* Narrow screens cannot fit two legible actions in half of a card. Keep both
+   actions in one row and move only the barcode illustration below them. */
+@media(max-width:600px){
+ .choices .workspace-module.module-barcode{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(150px,1fr)}
+ .choices .workspace-module.module-barcode .module-visual{grid-column:1;grid-row:4;min-height:150px;border-left:0;border-top:1px solid #e0e7ee}
+ .choices .module-barcode .module-body nav{padding-inline:12px}
+ .choices .module-barcode .cover-motion{width:100%;max-width:100%}
+}
 @media(max-width:790px){.capability-grid{grid-template-columns:1fr;max-width:540px;margin-inline:auto}.capability-photo{aspect-ratio:1.65}.capability-copy{margin-top:-22px}.brand-marquee-item{height:76px}.brand-marquee-item img{height:50px}}
 @media(max-width:420px){.choices .module-barcode .module-body>p{padding:0 11px 8px}.choices .module-barcode .module-body nav{padding:9px 11px 11px;gap:6px}.choices .module-barcode .module-body nav .button{font-size:12px;padding:8px 9px}.home-section-heading h2{font-size:25px}.brand-marquee-footer small{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.brand-marquee{mask-image:none;-webkit-mask-image:none;overflow:visible}.brand-marquee-track{width:100%;animation:none;will-change:auto}.brand-marquee-group{width:100%;flex-wrap:wrap;justify-content:center}.brand-marquee-group[aria-hidden=true]{display:none}.brand-marquee-item{width:clamp(110px,18vw,220px)}.brand-motion-toggle{display:none}}
