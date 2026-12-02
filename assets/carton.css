@@ -200,3 +200,23 @@ main{max-width:none;padding:0 12px 12px}.work-toolbar{display:flex;align-items:c
 #tools .flap-depth-info small{flex:1 1 130px;color:#285940;font-size:12px}
 #tools .flap-depth-info .flap-warning{color:#9a480b}
 #tools #autoFlapDepth{font-size:11px;color:#176348;padding:4px 7px;border-color:#9bc4ae;white-space:nowrap}
+
+/* Export Share strip — local file, explicit website link. */
+#exportDialog .export-share{border-top:1px solid #dbe4ed;margin-top:18px;padding-top:14px;display:grid;gap:9px}
+#exportDialog .export-share-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:5px}
+#exportDialog .export-share-head strong{font-size:14px;color:#20364d}
+#exportDialog #shareFileName{font-size:11px;overflow-wrap:anywhere;color:#52677f}
+#exportDialog .export-share-row{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+#exportDialog .share-round{width:40px;height:40px;min-width:40px;border-radius:50%;display:grid;place-items:center;border:1px solid transparent;background:#f0f2f5;color:#16191d;padding:0;margin:0}
+#exportDialog .share-round:hover,#exportDialog .share-round[aria-pressed=true]{background:#e4edf6;border-color:currentColor}
+#exportDialog .share-line{color:#06c755}#exportDialog .share-wechat{color:#07a84f}#exportDialog .share-whatsapp{color:#168c4e}#exportDialog .share-linkedin{color:#0a66c2}
+#exportDialog .share-round:disabled{opacity:.4}
+#exportDialog .share-copy{display:flex;align-items:center;gap:5px;border-radius:999px;background:#111;color:white;border:0;padding:8px 13px;min-height:40px;font-size:13px;margin:0}
+#exportDialog .share-copy:hover{background:#263444}
+#exportDialog .share-actions{display:grid;gap:6px;background:#f5f8fc;border:1px solid #d4dfea;padding:10px;border-radius:9px}
+#exportDialog .share-actions[hidden]{display:none}
+#exportDialog .share-action-buttons{display:flex;flex-wrap:wrap;gap:6px}
+#exportDialog .share-action-buttons button{font-size:12px;margin:0;padding:6px 9px}
+#exportDialog #shareStatus{font-size:12px;overflow-wrap:anywhere;line-height:1.5}
+#exportDialog #shareStatus:empty{display:none}
+@media(max-width:520px){#exportDialog .export-share-row{justify-content:flex-start;gap:6px}}
