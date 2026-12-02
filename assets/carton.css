@@ -152,3 +152,45 @@ main{max-width:none;padding:0 12px 12px}.work-toolbar{display:flex;align-items:c
  .grouped-toolbar .toolbar-menu .menu-body{left:0;right:auto}
  .grouped-toolbar #typeFormat .menu-body{left:auto;right:0}
 }
+
+/* Alignment & paragraph controls; keep object and text alignment visually distinct. */
+.grouped-toolbar .align-inline{display:flex;align-items:center;flex-wrap:wrap;gap:5px;max-width:100%}
+.grouped-toolbar .align-inline .align-grid{display:flex;flex-wrap:wrap;gap:3px;margin:0;max-width:100%}
+.grouped-toolbar .align-inline select{width:auto;max-width:100%;min-width:0;height:35px;font-size:12px;padding:4px 6px;border-color:var(--group-line);background:#fff}
+.grouped-toolbar .align-inline .align-grid button,.grouped-toolbar .paragraph-buttons button{display:grid;place-items:center;padding:4px;min-width:29px;min-height:35px;border-radius:5px;background:transparent}
+.grouped-toolbar .align-inline .align-grid button:hover,.grouped-toolbar .paragraph-buttons button:hover{background:#fff}
+.grouped-toolbar .align-inline .align-grid button:disabled,.grouped-toolbar .paragraph-buttons button:disabled{opacity:.45;cursor:not-allowed}
+.grouped-toolbar .paragraph-buttons{display:flex;flex-wrap:wrap;gap:3px;max-width:100%}
+.grouped-toolbar .paragraph-buttons button[aria-pressed=true]{background:#fff;box-shadow:inset 0 0 0 1px var(--group-ink)}
+.grouped-toolbar #textAlign[hidden]{display:none}
+.grouped-toolbar .category-paragraph{flex:0 1 auto}
+.grouped-toolbar .category-align{flex:0 1 auto}
+.grouped-toolbar .category-brand,.grouped-toolbar .category-placement{flex:1 1 180px}
+/* Sidebar readability: keep the existing controls and scrollable panel. */
+#tools{padding:14px;background:#fff}
+#tools .tool-heading{padding-bottom:10px;gap:8px}
+#tools .tool-heading h2{font-size:14px;font-weight:700;color:#405c78;line-height:1.4}
+#tools .tool-heading button{font-size:12px;padding:5px 8px;flex-shrink:0}
+#toolBody{gap:18px;margin-top:15px}
+#tools .tool-group+.tool-group{padding-top:17px;border-top:1px solid #cdd9e6}
+#tools .tool-group h2{font-size:17px;line-height:1.35;margin:0 0 11px!important;color:#153350;font-weight:750}
+#tools .tool-group h2 small{font-size:12px;line-height:1.45;margin-top:3px;color:#52677f}
+#tools label{font-size:13px;line-height:1.5;color:#415b75;margin:9px 0;font-weight:550}
+#tools select,#tools input[type=number],#tools input[type=text]{font-size:14px;min-height:36px;padding:7px 8px}
+#tools small{font-size:12px;line-height:1.55;color:#52677f;overflow-wrap:anywhere}
+#tools #brandStatus{display:block;line-height:1.55;padding:8px 9px;margin:0 0 10px;border-radius:6px;background:#f0f5fa}
+#tools details{margin:11px 0;font-size:13px}
+#tools details summary{font-size:13px;font-weight:650;line-height:1.5;padding:6px 0;color:#355571;overflow-wrap:anywhere}
+#tools #dims{gap:9px;margin:12px 0}
+#tools #dims label{margin:0;gap:9px}
+#tools #spec{gap:8px}
+#tools .carton-drop{min-height:78px;padding:12px 8px;margin:10px 0!important;gap:6px}
+#tools .carton-drop b{font-size:13px;line-height:1.5}
+#tools .carton-drop small{font-size:11px!important}
+#tools #openTrace,#tools #pickPdf,#tools #addCode{min-height:35px;font-size:12px;padding:7px 8px;margin:5px 0;white-space:normal}
+#tools #standardLibrary{gap:7px;margin:10px 0}
+#tools #standardLibrary .tile{font-size:11px;min-height:72px;padding:8px 4px;line-height:1.35}
+#tools #standardLibrary .tile img{height:34px}
+#tools #standardLibrary .tile.wide{min-height:66px}
+#tools #standardLibrary .tile.wide img,#tools #standardLibrary .tile[data-kind=set] img{height:42px}
+@media(max-width:520px){.grouped-toolbar .category-align,.grouped-toolbar .category-paragraph{flex:1 1 100%}#tools{padding:12px}}

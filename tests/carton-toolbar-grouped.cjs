@@ -21,5 +21,23 @@ const luminance=h=>{const v=h.slice(1).match(/../g).map(x=>parseInt(x,16)/255).m
 const colors=[...grouped.matchAll(/--group-ink:(#[0-9a-f]{6});--group-tint:(#[0-9a-f]{6});--group-line:(#[0-9a-f]{6})/g)];
 assert.equal(colors.length,5);
 for(const [,ink,tint] of colors)assert.ok((luminance(tint)+.05)/(luminance(ink)+.05)>=4.5,ink);
-assert.ok(html.includes('carton.css?v=grouped2'));
+assert.ok(html.includes('carton.css?v=grouped3'));
 console.log('Toolbar readability and five group color contrast checks passed');
+
+assert.ok(toolbar.includes('id="tools-align"'));assert.ok(toolbar.includes('id="tools-paragraph"'));
+assert.equal((toolbar.match(/data-paragraph="/g)||[]).length,7);
+assert.ok(!toolbar.includes('<details class="toolbar-menu" id="alignMenu"'));
+assert.ok(css.includes('#tools #dims{gap:9px'));
+const layout=new Function(js.replace('return {init,sync,outline,pointerDown};','return {paragraphLayout};')+'\nreturn CartonText.paragraphLayout;')();
+const row={w:40,entries:[...'A B C'].map(char=>({char}))};
+assert.equal(layout(row,100,'left',false).dx,0);
+assert.equal(layout(row,100,'center',false).dx,30);
+assert.equal(layout(row,100,'right',false).dx,60);
+assert.equal(layout(row,100,'justify-left',false).extra,30);
+assert.equal(layout(row,100,'justify-left',true).dx,0);
+assert.equal(layout(row,100,'justify-center',true).dx,30);
+assert.equal(layout(row,100,'justify-right',true).dx,60);
+assert.equal(layout(row,100,'justify-all',true).extra,30);
+assert.equal(layout({w:40,entries:[...' A  B '].map(char=>({char}))},100,'justify-all',true).gaps.size,1);
+assert.equal(layout({w:40,entries:[...'ABC'].map(char=>({char}))},100,'justify-all',true).extra,0);
+console.log('Inline alignment, paragraph modes and sidebar spacing passed');
