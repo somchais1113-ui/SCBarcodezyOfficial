@@ -278,6 +278,7 @@ canvas.onpointerup=e=>{
 canvas.onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();yaw+=(e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0)*.13;pitch=Math.max(-1.55,Math.min(1.55,pitch+(e.key==='ArrowUp'?.13:e.key==='ArrowDown'?-.13:0)));render3();};
 function scale3(n){mag=Math.max(.5,Math.min(3,n));$('mag').value=Math.round(mag*100)+'%';render3();}
 $('sm').onclick=()=>scale3(mag/1.25);$('lg').onclick=()=>scale3(mag*1.25);
+function exportDownload(blob,name){CartonShare.capture(blob,name);download(blob,name);}
 function download(blob,name){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 // Preserve basic vector artwork in the PDF without mounting active content from imported files.
 function portableVector(data){
@@ -319,7 +320,7 @@ async function output(kind){
  if(kind==='pdf'||kind==='package'){
   const plan=CartonProduction.preflight(visibleItems(),assets,ink,spotConfig());if(plan.errors.length||plan.ack&&!$('acceptConversion').checked)throw Error('กรุณาตรวจ Preflight และยืนยันการแปลงก่อนส่งออก');
   const config={mode:ink,...spotConfig()},placements=visibleItems().map(o=>{const b=partBox(o.i,o.part);return {asset:assets[o.asset],x:b.x+o.x,y:b.y+o.y,w:o.w,h:o.w/assets[o.asset].ratio,angle:o.angle||0};}),geo={...g};
-  $('status').textContent='กำลังสร้างไฟล์งานพิมพ์…';const includeDieline=$('lines').checked;const result=await CartonProduction.export(geo,placements,config,kind==='package',plan.message,includeDieline);download(new Blob([result],{type:kind==='pdf'?'application/pdf':'application/zip'}),name+(kind==='package'?'_Production.zip':includeDieline?'_Artwork_Dicut.pdf':'_Print.pdf'));return;
+  $('status').textContent='กำลังสร้างไฟล์งานพิมพ์…';const includeDieline=$('lines').checked;const result=await CartonProduction.export(geo,placements,config,kind==='package',plan.message,includeDieline);exportDownload(new Blob([result],{type:kind==='pdf'?'application/pdf':'application/zip'}),name+(kind==='package'?'_Production.zip':includeDieline?'_Artwork_Dicut.pdf':'_Print.pdf'));return;
  }
  if(kind==='svg'){
   for(const im of el.querySelectorAll('image')){
@@ -336,11 +337,11 @@ async function output(kind){
    }else if(mono)im.setAttribute('href',await CartonInk.svg(asset,+im.getAttribute('width'),ink,spotConfig().color));
    else if(asset.native)im.setAttribute('href',await CartonPDF.svgBitmap(asset,+im.getAttribute('width')));
   }
-  download(new Blob([new XMLSerializer().serializeToString(el)],{type:'image/svg+xml'}),name+'.svg');}
- else if(kind==='jpeg'){const c=document.createElement('canvas');c.width=2400;c.height=1200;render3(c);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.95));download(blob,name+'_preview.jpg');}
+  exportDownload(new Blob([new XMLSerializer().serializeToString(el)],{type:'image/svg+xml'}),name+'.svg');}
+ else if(kind==='jpeg'){const c=document.createElement('canvas');c.width=2400;c.height=1200;render3(c);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.95));if(!blob)throw Error('ไม่สามารถสร้าง JPEG');exportDownload(blob,name+'_preview.jpg');}
 
 }
-let exporting=false;for(const kind of ['svg','pdf','jpeg','package'])$(kind).onclick=async()=>{if(exporting)return;exporting=true;try{await output(kind);$('status').textContent='ส่งออก '+kind.toUpperCase()+' แล้ว';}catch(e){$('status').textContent='ส่งออกไม่สำเร็จ · '+e.message;}finally{exporting=false;}};
+let exporting=false;for(const kind of ['svg','pdf','jpeg','package'])$(kind).onclick=async()=>{if(exporting)return;exporting=true;CartonShare.clear();try{await output(kind);$('status').textContent='ส่งออก '+kind.toUpperCase()+' แล้ว';}catch(e){$('status').textContent='ส่งออกไม่สำเร็จ · '+e.message;}finally{exporting=false;}};
 $('pickPdf').onclick=()=>$('pdfFile').click();
 $('pdfFile').onchange=async e=>{const file=e.target.files[0];if(file)try{await CartonPDF.open(file);}catch(error){$('status').textContent=error.message;}e.target.value='';};
 for(const [kind] of CartonStandard.definitions)registerAsset(CartonStandard.asset(kind,kind==='dhas'?'CHINA':kind==='stack'?'4':kind==='set'?{count:'4',gap:5/35}:''),'standardLibrary');
@@ -394,8 +395,10 @@ initAdvanced();CartonTrace.init({registerAsset,place,currentTarget});
 window.SCBarcodezyDeepAssetAPI={registerAsset,place,currentTarget};
 $('toggleTools').onclick=()=>{toolBody.hidden=!toolBody.hidden;$('toggleTools').setAttribute('aria-expanded',String(!toolBody.hidden));$('toggleTools').textContent=toolBody.hidden?'แสดงเครื่องมือ':'ซ่อนเครื่องมือ';};
 const exportDialog=$('exportDialog');
-$('openExport').onclick=()=>{updatePreflight();$('exportStatus').textContent='';exportDialog.showModal();};
+CartonShare.init(download);
+$('openExport').onclick=()=>{CartonShare.reset();updatePreflight();$('exportStatus').textContent='';exportDialog.showModal();};
 $('closeExport').onclick=()=>exportDialog.close();
+exportDialog.addEventListener('close',()=>CartonShare.reset());
 new MutationObserver(()=>{$('exportStatus').textContent=$('status').textContent;}).observe($('status'),{childList:true,characterData:true,subtree:true});
 // Preview-only geometry; the production exporter continues to use the original dimensions.
 new ResizeObserver(resizeModel).observe(canvas);
