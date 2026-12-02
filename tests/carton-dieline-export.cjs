@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const s=read('assets/carton-production.js'),js=read('assets/carton.js'),html=read('carton.html');
-const api=new Function('TextEncoder',s.replace('return {preflight,export:exportFiles};','return {structureOps,spotValid,setupLayers,drawStructure};')+'\nreturn CartonProduction;')(class {});
+const api=new Function('TextEncoder',s.replace('return {preflight,export:exportFiles,artboard};','return {structureOps,spotValid,setupLayers,drawStructure};')+'\nreturn CartonProduction;')(class {});
 const pt=72/25.4;
 const geo={width:100,height:80,cut:'M0 20L100 20L100 60L0 60Z',fold:'M0 20H100M10 20V60'};
 assert.deepEqual(api.structureOps(geo.cut,80),[['m',[0,60*pt]],['l',[100*pt,60*pt]],['l',[100*pt,20*pt]],['l',[0,20*pt]],['h',[]]]);

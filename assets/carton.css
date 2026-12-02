@@ -220,3 +220,12 @@ main{max-width:none;padding:0 12px 12px}.work-toolbar{display:flex;align-items:c
 #exportDialog #shareStatus{font-size:12px;overflow-wrap:anywhere;line-height:1.5}
 #exportDialog #shareStatus:empty{display:none}
 @media(max-width:520px){#exportDialog .export-share-row{justify-content:flex-start;gap:6px}}
+
+/* Export production defaults */
+#exportDialog .export-artboard{display:grid;gap:6px;padding:10px 12px;margin:12px 0;background:#f3f7fb;border:1px solid #d3dfeb;border-radius:8px}
+#exportDialog .export-artboard label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:650;margin:0}
+#exportDialog #exportMargin{width:82px;min-width:65px;background:white;font-size:14px}
+#exportDialog #exportArtboardSize{font-size:12px;color:#244d76;font-weight:650;overflow-wrap:anywhere}
+#exportDialog .export-black-ref{display:flex;align-items:center;gap:8px}
+#exportDialog .export-black-ref span{width:19px;height:19px;border-radius:3px;flex:none;background:#231f20}
+.header-ink .ink-dot.k,.ink-dot.k{background:#231f20}

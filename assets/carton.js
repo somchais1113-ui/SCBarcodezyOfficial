@@ -308,28 +308,30 @@ function inkMode(){return $('inkMode').value;}
 function spotConfig(){return {name:$('spotName').value.trim(),color:$('spotColor').value};}
  function inkPreview(a){return CartonInk.preview(a,inkMode(),spotConfig().color);}
  let includeOriginalLines=$('lines').checked;
-function updatePreflight(){if(!g)return;const plan=CartonProduction.preflight(visibleItems(),assets,inkMode(),spotConfig());$('preflight').textContent=plan.message;$('conversionLabel').hidden=!plan.ack;const blocked=plan.errors.length>0||(plan.ack&&!$('acceptConversion').checked);$('pdf').disabled=blocked;$('package').disabled=blocked;}
+function updateExportMargin(){const e=$('exportMargin');if(!g||!e.validity.valid){$('exportArtboardSize').textContent='ตรวจขนาดและระยะเผื่อ Artboard';return;}const a=CartonProduction.artboard(g,Number(e.value));$('exportArtboardSize').textContent='Artboard '+fmt(a.width)+' × '+fmt(a.height)+' mm · Dieline '+fmt(g.width)+' × '+fmt(g.height)+' mm · 1:1';}
+$('exportMargin').addEventListener('input',()=>{CartonShare.clear();updatePreflight();});
+function updatePreflight(){if(!g)return;updateExportMargin();const plan=CartonProduction.preflight(visibleItems(),assets,inkMode(),spotConfig());$('preflight').textContent=plan.message;$('conversionLabel').hidden=!plan.ack;const blocked=!$('exportMargin').validity.valid||plan.errors.length>0||(plan.ack&&!$('acceptConversion').checked);$('pdf').disabled=blocked;$('package').disabled=blocked;}
 $('acceptConversion').onchange=updatePreflight;
 $('inkMode').onchange=()=>{$('spotOptions').hidden=inkMode()!=='blue';$('inkHint').textContent=inkMode()==='original'?'CMYK · แปลง RGB เป็น DeviceCMYK (ไม่มี ICC)':'1 Colour · เว้นสีขาวเป็นเนื้อกระดาษในภาพ Raster · เส้นโครงสร้างแยกจากงานพิมพ์';$('acceptConversion').checked=false;if(window.syncInkCompact)window.syncInkCompact();redraw();};
 $('spotName').oninput=()=>{updatePreflight();};$('spotColor').oninput=()=>{window.syncInkCompact?.();redraw();};
 async function output(kind){
  if(!g||$(kind).disabled)throw Error('ตรวจขนาดกล่องและวางกราฟิกก่อนส่งไฟล์พิมพ์');
- const name='Carton_'+[g.l,g.w,g.h].map(fmt).join('x'),el=node('svg',{xmlns:ns,width:g.width+'mm',height:g.height+'mm'});
+ const margin=Number($('exportMargin').value);if(!$('exportMargin').validity.valid)throw Error('ตรวจระยะเผื่อ Artboard');const board=CartonProduction.artboard(g,margin),name='Carton_'+[g.l,g.w,g.h].map(fmt).join('x'),el=node('svg',{xmlns:ns,width:board.width+'mm',height:board.height+'mm'});
  const ink=inkMode(),mono=ink!=='original';
- drawing(el,false,kind==='svg'&&$('lines').checked);
+ drawing(el,false,kind==='svg'&&$('lines').checked);el.setAttribute('viewBox',[-margin,-margin,board.width,board.height].join(' '));
  if(kind==='pdf'||kind==='package'){
   const plan=CartonProduction.preflight(visibleItems(),assets,ink,spotConfig());if(plan.errors.length||plan.ack&&!$('acceptConversion').checked)throw Error('กรุณาตรวจ Preflight และยืนยันการแปลงก่อนส่งออก');
-  const config={mode:ink,...spotConfig()},placements=visibleItems().map(o=>{const b=partBox(o.i,o.part);return {asset:assets[o.asset],x:b.x+o.x,y:b.y+o.y,w:o.w,h:o.w/assets[o.asset].ratio,angle:o.angle||0};}),geo={...g};
+  const config={mode:ink,...spotConfig()},placements=visibleItems().map(o=>{const b=partBox(o.i,o.part);return {asset:assets[o.asset],x:b.x+o.x,y:b.y+o.y,w:o.w,h:o.w/assets[o.asset].ratio,angle:o.angle||0};}),geo={...g,margin};
   $('status').textContent='กำลังสร้างไฟล์งานพิมพ์…';const includeDieline=$('lines').checked;const result=await CartonProduction.export(geo,placements,config,kind==='package',plan.message,includeDieline);exportDownload(new Blob([result],{type:kind==='pdf'?'application/pdf':'application/zip'}),name+(kind==='package'?'_Production.zip':includeDieline?'_Artwork_Dicut.pdf':'_Print.pdf'));return;
  }
  if(kind==='svg'){
   for(const im of el.querySelectorAll('image')){
    const asset=assets[items[Number(im.getAttribute('data-item'))].asset];
    if(asset.vector&&(asset.standard||asset.traced||asset.text||asset.brandDNA||!mono)){
-    const symbol=asset.vector.cloneNode(true);if(mono){const color=ink==='black'?'#000000':spotConfig().color;symbol.setAttribute('fill',color);for(const n of symbol.querySelectorAll('[fill="black"]'))n.setAttribute('fill',color);for(const n of symbol.querySelectorAll('[stroke="black"]'))n.setAttribute('stroke',color);if(asset.brandMaster){const dst=color.slice(1).match(/../g).map(v=>parseInt(v,16));for(const n of symbol.querySelectorAll('*'))for(const k of ['fill','stroke']){const v=n.getAttribute(k);if(/^#[\da-f]{6}$/i.test(v||'')){const rgb=v.slice(1).match(/../g).map(c=>parseInt(c,16)),tone=1-(.299*rgb[0]+.587*rgb[1]+.114*rgb[2])/255;n.setAttribute(k,'#'+dst.map(c=>Math.round(255-(255-c)*tone).toString(16).padStart(2,'0')).join(''));}}}}
+    const symbol=asset.vector.cloneNode(true);if(mono){const color=ink==='black'?CartonInk.blackHex:spotConfig().color,dst=color.slice(1).match(/../g).map(v=>parseInt(v,16));for(const n of [symbol,...symbol.querySelectorAll('*')])for(const k of ['fill','stroke']){const v=n.getAttribute(k);if(v==='black'||/^#(?:000|000000)$/i.test(v||'')){n.setAttribute(k,color);}else if((asset.brandMaster||ink==='black')&&/^#[\da-f]{6}$/i.test(v||'')){const rgb=v.slice(1).match(/../g).map(c=>parseInt(c,16)/255),tone=ink==='black'?CartonInk.blackTone(...rgb):1-(.299*rgb[0]+.587*rgb[1]+.114*rgb[2]);n.setAttribute(k,tone===1?color:'#'+dst.map(c=>Math.round(255-(255-c)*tone).toString(16).padStart(2,'0')).join(''));}}if(!symbol.hasAttribute('fill'))symbol.setAttribute('fill',color);}
     for(const k of ['x','y','width','height','transform'])if(im.hasAttribute(k))symbol.setAttribute(k,im.getAttribute(k));im.replaceWith(symbol);
    }else if(mono&&asset.barcode){
-    const symbol=asset.vector.cloneNode(true),color=ink==='black'?'#000000':spotConfig().color;
+    const symbol=asset.vector.cloneNode(true),color=ink==='black'?CartonInk.blackHex:spotConfig().color;
     symbol.querySelector('rect[fill="white"]').remove();symbol.setAttribute('fill',color);
     for(const el of symbol.querySelectorAll('[fill="black"]'))el.setAttribute('fill',color);
     for(const el of symbol.querySelectorAll('[stroke="black"]'))el.setAttribute('stroke',color);
@@ -338,7 +340,7 @@ async function output(kind){
    else if(asset.native)im.setAttribute('href',await CartonPDF.svgBitmap(asset,+im.getAttribute('width')));
   }
   exportDownload(new Blob([new XMLSerializer().serializeToString(el)],{type:'image/svg+xml'}),name+'.svg');}
- else if(kind==='jpeg'){const c=document.createElement('canvas');c.width=2400;c.height=1200;render3(c);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.95));if(!blob)throw Error('ไม่สามารถสร้าง JPEG');exportDownload(blob,name+'_preview.jpg');}
+ else if(kind==='jpeg'){const c=document.createElement('canvas');c.width=2400;c.height=1200;render3(c);const pad=Math.max(1,Math.round(margin*c.width/g.width)),out=document.createElement('canvas');out.width=c.width+2*pad;out.height=c.height+2*pad;const cx=out.getContext('2d');cx.fillStyle='#FFFFFF';cx.fillRect(0,0,out.width,out.height);cx.drawImage(c,pad,pad);const blob=await new Promise(r=>out.toBlob(r,'image/jpeg',.95));if(!blob)throw Error('ไม่สามารถสร้าง JPEG');exportDownload(blob,name+'_preview.jpg');}
 
 }
 let exporting=false;for(const kind of ['svg','pdf','jpeg','package'])$(kind).onclick=async()=>{if(exporting)return;exporting=true;CartonShare.clear();try{await output(kind);$('status').textContent='ส่งออก '+kind.toUpperCase()+' แล้ว';}catch(e){$('status').textContent='ส่งออกไม่สำเร็จ · '+e.message;}finally{exporting=false;}};
