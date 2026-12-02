@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const h=read('index.html'),c=read('assets/home-continuity.css');
+assert.ok(!h.includes('ตัวอย่างแบรนด์และแม่แบบที่ระบบรองรับ'));
+assert.ok(h.includes('class="brand-motion-toggle"'));
+assert.ok(c.includes('.landing-shell{padding-bottom:0;background:radial-gradient'));
+assert.ok(c.includes('.premium-hero,main.frame>.home-supported,main.frame>.home-capabilities,main.frame>.home-use-cases,main.frame>.home-final-cta{background:transparent}'));
+assert.equal((h.match(/class="use-case"/g)||[]).length,3);
+assert.equal((h.match(/class="final-cta-card /g)||[]).length,2);
+assert.ok(h.indexOf('id="capabilities-title"')<h.indexOf('id="use-cases-title"'));
+assert.ok(h.indexOf('id="use-cases-title"')<h.indexOf('class="home-final-cta"'));
+assert.ok(h.indexOf('class="home-final-cta"')<h.indexOf('<footer class="home-site-footer"'));
+assert.ok(h.includes('Create and Develop by Somchai Somphiw-SCworks'));
+for(const id of ['supported-title','production-workspace','capabilities-title','use-cases-title','brand-hero'])assert.ok(h.includes('href="#'+id+'"')&&h.includes('id="'+id+'"'));
+console.log('Homepage continuity, compact brand strip, use cases, closing CTA and footer passed');
