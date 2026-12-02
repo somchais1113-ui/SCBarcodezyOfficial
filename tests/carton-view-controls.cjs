@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const j=read('assets/carton.js'),h=read('carton.html');
+const zoom=new Function(j.slice(j.indexOf('function zoomFromSlider'),j.indexOf('function scaleFlat'))+'\nreturn {zoomFromSlider,sliderFromZoom};')();
+for(const z of [.25,.498,1,2,8])assert.ok(Math.abs(zoom.zoomFromSlider(zoom.sliderFromZoom(z))-z)<1e-9);
+assert.equal(zoom.zoomFromSlider(0),.25);assert.equal(zoom.zoomFromSlider(100),8);
+const countries=new Function(j.slice(j.indexOf('function cartonCountryOptions'),j.indexOf('function initCartonCountries'))+'\nreturn cartonCountryOptions();')();
+assert.equal(countries.length,249);assert.equal(new Set(countries.map(c=>c.code)).size,249);
+for(const code of ['THA','CHN','IND','USA','JPN','KOR'])assert.ok(countries.some(c=>c.code===code));
+for(const k of ['front','side','top','perspective'])assert.equal((h.match(new RegExp('data-camera="'+k+'"','g'))||[]).length,1);
+for(const k of ['zoomBottom','zoomMinus','zoomSlider','zoomPlus','cartonGtinLocation'])assert.equal((h.match(new RegExp('id="'+k+'"','g'))||[]).length,1);
+assert.ok(h.includes('<select id="cartonGtinLocation"'));assert.ok(j.includes("location:$('cartonGtinLocation').value"));new Function(j);
+console.log('Camera presets, zoom mapping and 249 country/territory codes passed');
