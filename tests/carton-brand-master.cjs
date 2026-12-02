@@ -15,7 +15,7 @@ function fixture(options={}){
  class Option{constructor(label,value){Object.assign(this,{label,value});}}
  class Image{async decode(){if(state.fail)throw Error('Decode failed');if(this.src.startsWith('data:image/png'))[this.naturalWidth,this.naturalHeight]=pngSize(this.src);else{const s=decodeURIComponent(this.src.split(',').slice(1).join(','));const m=s.match(/width="([\d.e+-]+)" height="([\d.e+-]+)"/);this.naturalWidth=+m[1];this.naturalHeight=+m[2];}this.complete=true;}}
  const localStorage={getItem(k){return k==='sc-carton-brand-dna-v1'?'{"schema":"sc-carton-brand-dna-v1"}':store[k]||null;},setItem(k,v){store[k]=v;},removeItem(k){delete store[k];}};
- const geometry=()=>{const l=+$('len').value,w=+$('wid').value,h=+$('hei').value,f=+$('depth').value;if(state.invalid)throw Error('Geometry invalid');return {l,w,h,f,short:$('panelOrder').value==='short-first'};};
+ const geometry=()=>{const l=+$('len').value,w=+$('wid').value,h=+$('hei').value,f=$('depth').value===''?w/2:+$('depth').value;if(state.invalid)throw Error('Geometry invalid');return {l,w,h,f,short:$('panelOrder').value==='short-first'};};
  const partBox=(i,part)=>{const g=geometry();return {x:0,y:0,w:((i%2===0)!==g.short)?g.l:g.w,h:part==='wall'?g.h:g.f};};
  const fetch=async p=>({ok:true,json:async()=>masters[p.split('?')[0]]});
  const api=new Function('document','Option','Image','localStorage','portableVector','assets','items','extraSelected','geometry','partBox','fetch','confirm','choosePanel','redraw','node','let g=null,active=-1;\n'+lib+'\n'+engine+'\nreturn CartonBrandDNA;')(document,Option,Image,localStorage,svg,assets,items,extra,geometry,partBox,fetch,()=>state.confirm,()=>{},()=>status.push('redraw'),(tag,attrs)=>{const o={tag,attrs};drawn.push(o);return o;});
@@ -26,7 +26,7 @@ function fixture(options={}){
  assert.deepEqual($('brandPreset').children.map(o=>o.value),['',...catalog.presets.map(p=>p.id)]);
  let total=0;for(const p of catalog.presets){
   $('brandPreset').value=p.id;await $('brandPreset').onchange();
-  assert.equal(items.length,p.count,p.name+' group count '+$('status').textContent);total+=items.length;
+  assert.equal($('depth').value,'',p.name+' defaults to Auto flap');assert.equal(partBox(0,'top').h,+$('wid').value/2);assert.equal(items.length,p.count,p.name+' group count '+$('status').textContent);total+=items.length;
   assert.ok(items.every(o=>o.brandPreset===p.id&&o.w>0&&o.brandElement));
   assert.ok(items.some(o=>o.part==='top'));assert.ok(items.some(o=>o.brandElement!=='Original logo'));
   assert.ok(items.every(o=>o.x>=-1e-6&&o.y>=-1e-6&&o.x+o.w<=partBox(o.i,o.part).w+1e-6&&o.y+o.w/assets[o.asset].ratio<=partBox(o.i,o.part).h+1e-6));

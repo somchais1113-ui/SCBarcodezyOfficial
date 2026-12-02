@@ -97,7 +97,8 @@ const CartonBrandDNA=(()=>{
   try{
    const p=await load(id),decoded=await prepare(p);if(serial!==loadSerial)return;
    const [l,w,h]=p.dimensionsMM,shortFirst=p.panelOrder!=='long-first';
-   const fields={len:Math.max(l,w),wid:Math.min(l,w),hei:h,type:'rsc',basis:'crease',depth:p.sourceFlapDepthMM,panelOrder:shortFirst?'short-first':'long-first'},old=Object.fromEntries(Object.keys(fields).map(k=>[k,$(k).value]));
+   // Source flap depth is reference metadata only. RSC defaults to half the current crease width.
+   const fields={len:Math.max(l,w),wid:Math.min(l,w),hei:h,type:'rsc',basis:'crease',depth:'',panelOrder:shortFirst?'short-first':'long-first'},old=Object.fromEntries(Object.keys(fields).map(k=>[k,$(k).value]));
    let nextGeometry;try{for(const [k,v] of Object.entries(fields))$(k).value=v;nextGeometry=geometry();}catch(e){for(const [k,v] of Object.entries(old))$(k).value=v;throw e;}
    g=nextGeometry;
    // Avoid duplicating dozens of library tiles. All preset groups are selectable in Objects list,
