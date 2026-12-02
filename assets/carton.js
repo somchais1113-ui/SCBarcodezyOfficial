@@ -65,13 +65,14 @@ function drawing(el,edit,lines){
   if(edit&&$('showSafe').checked){const m=safeInset(b);if(m>0)node('rect',{x:b.x+m,y:b.y+m,width:b.w-2*m,height:b.h-2*m,fill:'none',stroke:'#169678','stroke-width':1,'stroke-dasharray':'5 4','vector-effect':'non-scaling-stroke','pointer-events':'none','data-guide':'safe'},el);}
   if(part==='wall'&&$('showDims').checked){const t=node('text',{x:b.x+b.w/2,y:b.y+b.h*.91,'text-anchor':'middle','font-size':Math.min(b.h*.08,b.w*.065),fill:'#866d50','pointer-events':'none'},el);t.textContent=names[i]+' · '+fmt(b.w)+' × '+fmt(b.h);}
  }
+ const artworkGroup=edit?el:node('g',{id:'Aw-Graphic','data-layer':'Artwork'},el);
  for(const o of visibleItems()){
   const b=partBox(o.i,o.part),a=assets[o.asset],x=b.x+o.x,y=b.y+o.y,h=o.w/a.ratio;
-  node('image',{x,y,width:o.w,height:h,...(o.angle?{transform:angleTransform(o,x,y,h)}:{}),href:edit&&inkMode()!=='original'&&a.img.complete&&a.img.naturalWidth?inkPreview(a).url:a.url,'data-item':items.indexOf(o),...(o.locked?{'data-locked':'true'}:{})},el);
+  node('image',{x,y,width:o.w,height:h,...(o.angle?{transform:angleTransform(o,x,y,h)}:{}),href:edit&&inkMode()!=='original'&&a.img.complete&&a.img.naturalWidth?inkPreview(a).url:a.url,'data-item':items.indexOf(o),...(o.locked?{'data-locked':'true'}:{})},artworkGroup);
  
  }
  if(edit&&$('showSafe').checked)CartonBrandDNA.drawGuides(el);
- if(lines){node('path',{d:g.cut,fill:'none',stroke:'#ae3457','stroke-width':.25},el);node('path',{d:g.fold,fill:'none',stroke:'#3269b2','stroke-width':.25,'stroke-dasharray':'4 2'},el);}
+ if(lines){const structure=edit?el:node('g',{id:'Aw-Dicut_100','data-layer':'Dieline'},el);node('path',{id:'Dicut_100',d:g.cut,fill:'none',stroke:'#ae3457','stroke-width':.25},structure);node('path',{id:'Crease_100',d:g.fold,fill:'none',stroke:'#3269b2','stroke-width':.25,'stroke-dasharray':'4 2'},structure);}
  if(edit&&selectedObjects().length>1){for(const o of selectedObjects()){const b=partBox(o.i,o.part);node('rect',{x:b.x+o.x,y:b.y+o.y,width:o.w,height:o.w/assets[o.asset].ratio,...(o.angle?{transform:angleTransform(o,b.x+o.x,b.y+o.y,o.w/assets[o.asset].ratio)}:{}),fill:'none',stroke:'#245ac9','stroke-width':1.5,'vector-effect':'non-scaling-stroke','pointer-events':'none','data-multi':'true'},el);}}
  if(edit&&selectedObjects().length===1&&items[active]&&!items[active].locked&&visibleItems().includes(items[active])){
   const o=items[active],a=assets[o.asset],b=partBox(o.i,o.part),x=b.x+o.x,y=b.y+o.y,w=o.w,h=w/a.ratio;
@@ -318,7 +319,7 @@ async function output(kind){
  if(kind==='pdf'||kind==='package'){
   const plan=CartonProduction.preflight(visibleItems(),assets,ink,spotConfig());if(plan.errors.length||plan.ack&&!$('acceptConversion').checked)throw Error('กรุณาตรวจ Preflight และยืนยันการแปลงก่อนส่งออก');
   const config={mode:ink,...spotConfig()},placements=visibleItems().map(o=>{const b=partBox(o.i,o.part);return {asset:assets[o.asset],x:b.x+o.x,y:b.y+o.y,w:o.w,h:o.w/assets[o.asset].ratio,angle:o.angle||0};}),geo={...g};
-  $('status').textContent='กำลังสร้างไฟล์งานพิมพ์…';const result=await CartonProduction.export(geo,placements,config,kind==='package',plan.message);download(new Blob([result],{type:kind==='pdf'?'application/pdf':'application/zip'}),name+(kind==='package'?'_Production.zip':'_Print.pdf'));return;
+  $('status').textContent='กำลังสร้างไฟล์งานพิมพ์…';const includeDieline=$('lines').checked;const result=await CartonProduction.export(geo,placements,config,kind==='package',plan.message,includeDieline);download(new Blob([result],{type:kind==='pdf'?'application/pdf':'application/zip'}),name+(kind==='package'?'_Production.zip':includeDieline?'_Artwork_Dicut.pdf':'_Print.pdf'));return;
  }
  if(kind==='svg'){
   for(const im of el.querySelectorAll('image')){
