@@ -21,7 +21,7 @@ const luminance=h=>{const v=h.slice(1).match(/../g).map(x=>parseInt(x,16)/255).m
 const colors=[...grouped.matchAll(/--group-ink:(#[0-9a-f]{6});--group-tint:(#[0-9a-f]{6});--group-line:(#[0-9a-f]{6})/g)];
 assert.equal(colors.length,5);
 for(const [,ink,tint] of colors)assert.ok((luminance(tint)+.05)/(luminance(ink)+.05)>=4.5,ink);
-assert.ok(html.includes('carton.css?v=artboard1'));
+assert.ok(html.includes('carton.css?v=workspace1'));
 console.log('Toolbar readability and five group color contrast checks passed');
 
 assert.ok(toolbar.includes('id="tools-align"'));assert.ok(toolbar.includes('id="tools-paragraph"'));
