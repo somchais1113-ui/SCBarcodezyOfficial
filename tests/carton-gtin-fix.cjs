@@ -20,6 +20,6 @@ fields.manualItfToggle.checked=true;assert.equal(readData().manualItf14,'4885190
 fields.manualItfToggle.checked=false;fields.cartonGtinLevel.value='manual';assert.equal(readData().manualItf14,'48851907254678');
 for(const id of ['elementDrop','pickPdf','pdfFile','files','library'])assert.equal((h.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
 const toolbar=h.slice(h.indexOf('<div class="work-toolbar'),h.indexOf('<div class="layout">'));
-assert.ok(toolbar.includes('id="elementDrop"'));assert.ok(toolbar.includes('id="pickPdf"'));assert.ok(toolbar.indexOf('id="openTrace"')<toolbar.indexOf('id="elementDrop"'));assert.ok(j.includes("['dims','library','standardSection','barcodeSection']"));
+assert.ok(toolbar.includes('id="elementDrop"'));assert.ok(toolbar.includes('id="pickPdf"'));assert.ok(toolbar.indexOf('id="openTrace"')<toolbar.indexOf('id="elementDrop"'));assert.ok(j.includes("['dims','library','barcodeSection']"));
 assert.ok(j.includes("drop.addEventListener('drop'"));assert.ok(j.includes("$('pickPdf').onclick=()=>$('pdfFile').click()"));
 console.log('GTIN correction, automatic/manual mode, toolbar import wiring passed');
