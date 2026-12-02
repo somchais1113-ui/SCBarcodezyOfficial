@@ -41,7 +41,7 @@ const CartonBrandDNA=(()=>{
   const next=new Map();for(const x of p){if(next.has(x.id))throw Error('Preset ซ้ำ');next.set(x.id,validate(fromExternal(x),x.id));}return next;
  }
  function refresh(){
-  const sel=$('brandPreset');sel.replaceChildren(new Option('Custom / ไม่ใช้ Brand Preset',''),...catalog.map(p=>new Option(p.name,p.id)));sel.value=selected;info();
+  const sel=$('brandPreset');sel.replaceChildren(new Option('Custom',''),...catalog.map(p=>new Option(p.name,p.id)));sel.value=selected;info();
  }
  function getMaster(id){return local.get(id)||cache.get(id);}
  function info(){
