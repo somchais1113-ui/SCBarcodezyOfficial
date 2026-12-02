@@ -14,14 +14,14 @@ const CartonProduction=(()=>{
   if(unready)errors.push('รอภาพโหลดครบ '+unready+' ชิ้น');
   if(mode==='blue'&&(!spotValid(spot.name)||!/^#[\da-f]{6}$/i.test(spot.color)))errors.push('ชื่อ Spot ต้องเป็นชื่อหมึกภาษาอังกฤษ/ตัวเลขที่ไม่ใช่ชื่อเพลทระบบ');
   if(!items.length)errors.push('ไม่มี Artwork');
-  notes.push(mode==='original'?'DeviceCMYK · แปลงสี RGB เชิงคณิตศาสตร์ ไม่ใช่ ICC':mode==='black'?'DeviceCMYK · ใช้ช่อง K เท่านั้น':'Named Spot · '+spot.name+' · CMYK alternate');
+  notes.push(mode==='original'?'DeviceCMYK · แปลงสี RGB เชิงคณิตศาสตร์ ไม่ใช่ ICC':mode==='black'?'DeviceCMYK · K only · K100 preview #231F20':'Named Spot · '+spot.name+' · CMYK alternate');
   notes.push('Vector '+(items.length-raster-unready)+' / Raster '+raster+' · PDF รวมเส้น: Aw-Graphic / Aw-Dicut_100 · ใช้ Printing Plate ใน ZIP สำหรับพิมพ์');
   if(raster)notes.push('Raster ทั่วไป: เป้าหมาย 600 ppi ตามขนาดวาง (ไม่ได้เพิ่มรายละเอียดต้นฉบับ)');if(screened.length)notes.push('Halftone: เก็บกริดพิกเซลต้นฉบับโดยไม่ resample · '+screened.join(', ')+' · ตรวจ LPI/RIP ก่อนผลิต');if(native)notes.push('PDF นำเข้า '+native+' ชิ้นจะถูกเรนเดอร์เป็นภาพและไม่คง Spot/Vector ต้นฉบับ');if(low)notes.push('ความละเอียดต้นฉบับต่ำกว่า 300 ppi: '+low+' ชิ้น');if(limit)notes.push('จำกัดหน่วยความจำภาพ: '+limit+' ชิ้นอาจต่ำกว่า 600 ppi');
   if(converted&&mode!=='original')notes.push('สีต้นฉบับถูกแปลงเป็นความเข้มของหมึกเดียว');if(items.some(o=>assets[o.asset]?.brandMaster))notes.push('Brand Master V2 · ตรวจชื่อรุ่น จำนวน ประเทศ ขนาด และผล Proof ก่อนส่งผลิต; ข้อความ Outline แก้โดยแทนที่ Object');
   return {errors,ack:mode==='original'||raster>0||converted>0,message:[...errors,...notes].join('\n')};
  }
  function paint(rgb,config,stroke,plate){
-  const c=cmyk(...rgb),t=gray(...rgb),suffix=stroke?'K':'k';
+  const c=cmyk(...rgb),t=config.mode==='black'?CartonInk.blackTone(...rgb):gray(...rgb),suffix=stroke?'K':'k';
   if(plate!==null)return `0 0 0 ${f(c[plate])} ${suffix}`;
   if(config.mode==='original')return c.map(f).join(' ')+' '+suffix;
   if(config.mode==='black')return `0 0 0 ${f(t)} ${suffix}`;
@@ -62,7 +62,7 @@ const CartonProduction=(()=>{
  }
  function rasterImage(doc,pixels,config,plate){
   const {W,H,data}=pixels,ctx=doc.context,mono=config.mode!=='original'&&plate===null,spot=config.mode==='blue'&&plate===null,channels=spot?1:4,N=W*H,colors=new Uint8Array(N*channels),alpha=new Uint8Array(N);let transparent=false;
-  for(let i=0;i<N;i++){const j=i*4,r=data[j]/255,g=data[j+1]/255,b=data[j+2]/255,c=cmyk(r,g,b),t=gray(r,g,b);let a=data[j+3];
+  for(let i=0;i<N;i++){const j=i*4,r=data[j]/255,g=data[j+1]/255,b=data[j+2]/255,c=cmyk(r,g,b),t=config.mode==='black'?CartonInk.blackTone(r,g,b):gray(r,g,b);let a=data[j+3];
    if(mono&&t<=.00001)a=0;alpha[i]=a;transparent||=a!==255;
    if(spot)colors[i]=Math.round(t*255);else if(mono||plate!==null)colors[i*4+3]=Math.round((plate===null?t:c[plate])*255);else for(let k=0;k<4;k++)colors[i*4+k]=Math.round(c[k]*255);
   }
@@ -90,7 +90,7 @@ const CartonProduction=(()=>{
   const k=PDFLib.PDFName.of;
   page.pushOperators(PDFLib.PDFOperator.of(begin?'BDC':'EMC',begin?[k('OC'),k(name)]:[]));
  }
- function structureOps(path,height){
+ function structureOps(path,height,margin=0){
   const tokens=path.match(/[MLHVZ]|[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:e[-+]?\d+)?/gi)||[];
   if(tokens.join('').toUpperCase()!==path.replace(/[\s,]/g,'').toUpperCase())throw Error('Unsupported carton path');
   let i=0,x=0,y=0,start=null,out=[];
@@ -100,36 +100,37 @@ const CartonProduction=(()=>{
    if(cmd==='Z'){if(!start)throw Error('Unclosed carton path');out.push(['h',[]]);[x,y]=start;continue;}
    if(cmd==='M'||cmd==='L'){x=n();y=n();if(cmd==='M')start=[x,y];}
    else if(cmd==='H')x=n();else if(cmd==='V')y=n();else throw Error('Unsupported carton path command '+cmd);
-   out.push([cmd==='M'?'m':'l',[x*pt,(height-y)*pt]]);
+   out.push([cmd==='M'?'m':'l',[(x+margin)*pt,(height-y+margin)*pt]]);
   }
   return out;
  }
  function drawStructure(page,geo,ctx){
   const P=PDFLib,k=P.PDFName.of,num=P.PDFNumber.of,op=(name,args=[])=>P.PDFOperator.of(name,args);
   for(const [path,space,dash] of [[geo.cut,'SCCut',[]],[geo.fold,'SCFold',[4*pt,2*pt]]]){
-   const drawing=structureOps(path,geo.height).map(([name,args])=>op(name,args.map(num)));
+   const drawing=structureOps(path,geo.height,geo.margin||0).map(([name,args])=>op(name,args.map(num)));
    page.pushOperators(op('q'),op('CS',[k(space)]),op('SCN',[num(1)]),op('w',[num(.25*pt)]),op('d',[ctx.obj(dash),num(0)]),...drawing,op('S'),op('Q'));
   }
  }
+ function artboard(geo,margin=10){if(!Number.isFinite(margin)||margin<1||margin>100)throw Error('ขอบ Artboard ต้องอยู่ระหว่าง 1–100 มม.');return {width:geo.width+2*margin,height:geo.height+2*margin,margin};}
  async function build(geo,prepared,config,plate=null,lines=false){
-  const doc=await PDFLib.PDFDocument.create(),ctx=doc.context,page=doc.addPage([geo.width*pt,geo.height*pt]),key=PDFLib.PDFName.of;
+  const {width,height,margin}=artboard(geo,geo.margin??10);const doc=await PDFLib.PDFDocument.create(),ctx=doc.context,page=doc.addPage([width*pt,height*pt]),key=PDFLib.PDFName.of;
   const layered=lines==='layered';if(layered){setupLayers(doc,page);layerOp(page,true,'SCGraphic');}
   doc.setTitle(layered?'Carton artwork and dieline (editing master)':lines===true?'Carton complete artwork proof':lines==='only'?'Carton dieline':plate===null?'Carton printing artwork':'Carton plate '+['C','M','Y','K'][plate]);
   // drawPage maintains a resource dictionary; custom image streams are installed using newXObject.
-  if(lines!=='only')for(const p of prepared){const x=p.x*pt,y=(geo.height-p.y-p.h)*pt,w=p.w*pt,h=p.h*pt;
+  if(lines!=='only')for(const p of prepared){const x=(p.x+margin)*pt,y=(geo.height-p.y-p.h+margin)*pt,w=p.w*pt,h=p.h*pt;
    if(p.bytes){const form=await vectorForm(doc,p.bytes,config,plate);if(!p.angle)page.drawPage(form,{x,y,width:w,height:h});else{const m=CartonTransform.matrix(x,y,w,h,p.angle);page.drawPage(form,{x:m[4],y:m[5],width:w,height:h,rotate:PDFLib.degrees(-p.angle)});}}
    else{const ref=rasterImage(doc,p.pixels,config,plate),name=page.node.newXObject('SCImage',ref);page.pushOperators(PDFLib.pushGraphicsState(),PDFLib.concatTransformationMatrix(...CartonTransform.matrix(x,y,w,h,p.angle)),PDFLib.drawObject(name),PDFLib.popGraphicsState());}
   }
-  if(layered){layerOp(page,false);layerOp(page,true,'SCDieline');drawStructure(page,geo,ctx);layerOp(page,false);}
-  else if(lines){const c=PDFLib.cmyk(0,.85,.45,0),b=PDFLib.cmyk(.9,.5,0,0);page.drawSvgPath(geo.cut,{x:0,y:geo.height*pt,scale:pt,borderColor:c,borderWidth:.25*pt});page.drawSvgPath(geo.fold,{x:0,y:geo.height*pt,scale:pt,borderColor:b,borderWidth:.25*pt,borderDashArray:[4*pt,2*pt]});}
+  if(layered){layerOp(page,false);layerOp(page,true,'SCDieline');drawStructure(page,{...geo,margin},ctx);layerOp(page,false);}
+  else if(lines){const c=PDFLib.cmyk(0,.85,.45,0),b=PDFLib.cmyk(.9,.5,0,0);page.drawSvgPath(geo.cut,{x:margin*pt,y:(geo.height+margin)*pt,scale:pt,borderColor:c,borderWidth:.25*pt});page.drawSvgPath(geo.fold,{x:margin*pt,y:(geo.height+margin)*pt,scale:pt,borderColor:b,borderWidth:.25*pt,borderDashArray:[4*pt,2*pt]});}
   return doc.save();
  }
  async function exportFiles(geo,placements,config,zip,message,includeDieline=true){
   await CartonPDF.load();const prepared=await prepare(placements);if(!zip)return build(geo,prepared,config,null,includeDieline?'layered':false);const print=await build(geo,prepared,config);
   const files=[{name:'00_Editable_Artwork_Dicut.pdf',data:await build(geo,prepared,config,null,'layered')},{name:'01_Complete_Artwork_PROOF.pdf',data:await build(geo,prepared,config,null,true)},{name:'02_Printing_Plate.pdf',data:print},{name:'03_Dieline.pdf',data:await build(geo,[],config,null,'only')}];
   if(config.mode==='original')for(let i=0;i<4;i++)files.push({name:`04_Plate_${['C','M','Y','K'][i]}_K100_PROOF.pdf`,data:await build(geo,prepared,config,i)});
-  const note=`SC Barcodezy V2.3.2\n${message}\n\nAll PDFs share identical page size ${geo.width} × ${geo.height} mm.\n00_Editable_Artwork_Dicut.pdf is the editing master with visible optional content and separate Dicut_100 / Crease_100 spot colors. Do not send this file directly to a printing RIP; verify layer and spot handling in the receiving application. 02_Printing_Plate.pdf is the composite printing master (DeviceCMYK or named Separation). 01 is a layout proof and 03 is structural only, NOT printing plates. CMYK channel proofs are grayscale-positive K-channel representations, not RIP-verified separations; generate final plates from composite in RIP. No ICC output intent or PDF/X certification. RGB conversion uses a mathematical model; confirm ink values, overprint/knockout, raster detail and country/stacking data with supplier. Native PDF/complex SVG artwork is rendered into raster images to guarantee output color space; alpha masks are DeviceGray, not printing inks.\n`;
+  const note=`SC Barcodezy V2.3.2\n${message}\n\nAll PDFs share identical page size ${artboard(geo,geo.margin??10).width} × ${artboard(geo,geo.margin??10).height} mm, with ${geo.margin??10} mm blank margin on every side. Dieline ${geo.width} × ${geo.height} mm remains 1:1.\n00_Editable_Artwork_Dicut.pdf is the editing master with visible optional content and separate Dicut_100 / Crease_100 spot colors. Do not send this file directly to a printing RIP; verify layer and spot handling in the receiving application. 02_Printing_Plate.pdf is the composite printing master (DeviceCMYK or named Separation). 01 is a layout proof and 03 is structural only, NOT printing plates. CMYK channel proofs are grayscale-positive K-channel representations, not RIP-verified separations; generate final plates from composite in RIP. No ICC output intent or PDF/X certification. RGB conversion uses a mathematical model; confirm ink values, overprint/knockout, raster detail and country/stacking data with supplier. Native PDF/complex SVG artwork is rendered into raster images to guarantee output color space; alpha masks are DeviceGray, not printing inks.\n`;
   files.push({name:'00_Preflight.txt',data:enc.encode(note)});return makeZip(files);
  }
- return {preflight,export:exportFiles};
+ return {preflight,export:exportFiles,artboard};
 })();

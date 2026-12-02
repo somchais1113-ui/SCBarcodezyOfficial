@@ -1,13 +1,15 @@
 // Render a proof on kraft. Production output uses each original asset as a PDF luminosity mask.
 const CartonInk=(()=>{
- const blue=[27,65,137],black=[0,0,0],cache=new WeakMap(),pt=72/25.4;
+ const blue=[27,65,137],black=[35,31,32],cache=new WeakMap(),pt=72/25.4;
+ const blackHex='#231F20';
+ function blackTone(r,g,b){const ref=black.every((v,i)=>Math.abs([r,g,b][i]*255-v)<.51);return ref?1:r===1&&g===1&&b===1?0:Math.max(0,Math.min(1,1-(.30*r+.59*g+.11*b)));}
  function tint(img,w,h,ink,hex){
   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);
   const pixels=ctx.getImageData(0,0,w,h),d=pixels.data,rgb=ink==='black'?black:(hex&&/^#[0-9a-f]{6}$/i.test(hex)?hex.slice(1).match(/../g).map(x=>parseInt(x,16)):blue);
   for(let i=0;i<d.length;i+=4){
    const light=(.30*d[i]+.59*d[i+1]+.11*d[i+2])/255;
-   d[i+3]=Math.round(d[i+3]*(1-light));d[i]=rgb[0];d[i+1]=rgb[1];d[i+2]=rgb[2];
+   d[i+3]=Math.round(d[i+3]*(ink==='black'?blackTone(d[i]/255,d[i+1]/255,d[i+2]/255):1-light));d[i]=rgb[0];d[i+1]=rgb[1];d[i+2]=rgb[2];
   }
   ctx.putImageData(pixels,0,0);return {canvas,url:canvas.toDataURL('image/png')};
  }
@@ -64,5 +66,5 @@ const CartonInk=(()=>{
   page.node.set(key('Resources'),resources);page.node.set(key('Contents'),ctx.register(ctx.flateStream(commands.join('\n'))));
   return doc.save();
  }
- return {preview,svg,pdf};
+ return {preview,svg,pdf,blackHex,blackTone};
 })();
