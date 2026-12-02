@@ -37,7 +37,7 @@ body{background:#fafbfd}
 .brand-hero :focus-visible,.brand-hero:focus-visible{outline:2px solid #2055b8;outline-offset:2px}
 @media(max-width:790px){
  .brand-header .frame{height:60px;gap:14px}
- .brand-header .home-header-nav{flex:0;gap:16px;margin-left:auto}
+ .brand-header .home-header-nav{flex:0 0 auto;flex-wrap:nowrap;gap:16px;margin-left:auto}
  .brand-suite{display:none}
  .premium-hero{min-height:clamp(350px,57vw,410px)}
  .premium-hero .premium-slide{padding:38px var(--hero-pad) 75px}
