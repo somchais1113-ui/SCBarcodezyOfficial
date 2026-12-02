@@ -9,14 +9,14 @@ function field(group,id,label,value,min,max,optional=false){
   wrap.append(input);$(group).append(wrap);return input;
 }
 for(const [id,label,v] of [['len','ยาว (มม.)',400],['wid','กว้าง (มม.)',300],['hei','สูง (มม.)',250]])field('dims',id,label,v,1,2500);
-for(const [id,label,v,min,max,opt] of [['thick','หนากระดาษ',3,.1,20],['glue','ลิ้นกาว',35,5,150],['slot','ร่องผ่า',6,.1,30],['depth','ฝาลึก', '',1,2000,true],['band','กว้างเทป',48,1,200]]){
+for(const [id,label,v,min,max,opt] of [['thick','หนากระดาษ',3,.1,20],['glue','ลิ้นกาว',35,5,150],['slot','ร่องผ่า',6,.1,30],['depth','ฝาลึก (มม.) · เว้นว่าง = Auto', '',1,2000,true],['band','กว้างเทป',48,1,200]]){
   const e=field('spec',id,label,v,min,max,opt);if(opt)e.placeholder='อัตโนมัติ';
 }
 for(const [id,label,min] of [['ix','X (มม.)',-9999],['iy','Y (มม.)',-9999],['iw','W (มม.)',.1],['ih','H (มม.)',.1]])field('placement',id,label,0,min,9999);
 function geometry(){
   const adj=({inner:1,outer:-1})[$('basis').value]||0;
   const l=num('len')+adj*num('thick'),w=num('wid')+adj*num('thick'),h=num('hei')+adj*num('thick');
-  const f=$('depth').value===''?w/2:num('depth'),top=$('type').value==='open'?0:f;
+  const flapAuto=$('depth').value==='',f=flapAuto?w/2:num('depth'),top=$('type').value==='open'?0:f;
   const tab=num('glue'),s=num('slot')/2,shortFirst=$('panelOrder').value==='short-first',widths=shortFirst?[w,l,w,l]:[l,w,l,w],edges=[tab];
   widths.forEach(v=>edges.push(edges.at(-1)+v));
   if([...document.querySelectorAll('#dims input,#spec input')].some(e=>!e.validity.valid)||l<w||Math.min(l,w,h)<=2*s||tab>=l||edges[4]>5000||top+h+f>5000)throw Error('ตรวจขนาดและร่องผ่า: ด้านยาวต้องไม่น้อยกว่าด้านกว้าง ลิ้นกาวต้องแคบกว่าด้านยาว และแบบคลี่ไม่เกิน 5,000 มม.');
@@ -31,7 +31,7 @@ function geometry(){
   const bevel=Math.min(h*.18,tab*.35);
   perim.push([0,bottom-bevel],[0,top+bevel]);
   edges.slice(0,4).forEach(x=>fold.push('M'+x+' '+top+'V'+bottom));
-  return {l,w,h,f,top,tab,s,height,bottom,edges,widths,shortFirst,width:edges[4],cut:'M'+perim.map(p=>p.join(' ')).join('L')+'Z',fold:fold.join('')};
+  return {l,w,h,f,flapAuto,top,tab,s,height,bottom,edges,widths,shortFirst,width:edges[4],cut:'M'+perim.map(p=>p.join(' ')).join('L')+'Z',fold:fold.join('')};
 }
 function node(tag,attrs={},parent){
  const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
@@ -103,11 +103,11 @@ function controls(){
 }
 let brandGeometryKey='';
 function redraw(){
- try{g=geometry();}catch(e){g=null;$('check').textContent=e.message;$('flat').replaceChildren();$('sheet').textContent='';$('toolbarDims').textContent='ตรวจขนาดกล่อง';render3();for(const id of ['svg','pdf','jpeg','package'])$(id).disabled=true;return;}
- names.splice(0,4,...(g.shortFirst?['ขวา','หลัง','ซ้าย','หน้า']:['หน้า','ขวา','หลัง','ซ้าย']));for(const opt of $('targetPanel').options){const [i,part]=opt.value.split('-');opt.textContent=({wall:'ผนัง',top:'ฝาบน',bottom:'ฝาล่าง'})[part]+' · '+names[+i];}currentTarget();syncAutoSize();const bk=JSON.stringify([g.l,g.w,g.h,g.f,g.shortFirst]);if(bk!==brandGeometryKey&&!restoring){for(const o of items)if(o.brandAnchor)CartonBrandDNA.reflow(o,partBox(o.i,o.part),assets[o.asset]);}brandGeometryKey=bk;items.forEach(constrain);drawing($('flat'),true,true);controls();render3();
+ try{g=geometry();}catch(e){g=null;$('check').textContent=e.message;$('flat').replaceChildren();$('sheet').textContent='';$('toolbarDims').textContent='ตรวจขนาดกล่อง';$('flapDepthStatus').textContent='ตรวจขนาดก่อนคำนวณฝาพับ';render3();for(const id of ['svg','pdf','jpeg','package'])$(id).disabled=true;return;}
+ names.splice(0,4,...(g.shortFirst?['ขวา','หลัง','ซ้าย','หน้า']:['หน้า','ขวา','หลัง','ซ้าย']));for(const opt of $('targetPanel').options){const [i,part]=opt.value.split('-');opt.textContent=({wall:'ผนัง',top:'ฝาบน',bottom:'ฝาล่าง'})[part]+' · '+names[+i];}currentTarget();syncAutoSize();const bk=JSON.stringify([g.l,g.w,g.h,g.f,g.top,g.shortFirst]);if(bk!==brandGeometryKey&&!restoring){for(const o of items)if(o.brandAnchor)CartonBrandDNA.reflow(o,partBox(o.i,o.part),assets[o.asset]);}brandGeometryKey=bk;items.forEach(constrain);drawing($('flat'),true,true);controls();render3();
  const gap=g.w-2*g.f,innerOverlap=2*g.f-g.l;
- $('toolbarDims').textContent=['len','wid','hei'].map(id=>fmt(num(id))).join(' × ')+' mm';$('sheet').textContent=fmt(g.width)+' × '+fmt(g.height)+' มม.';
- $('check').textContent=(Math.abs(gap)<.01?'ฝาคู่นอกชนกลางตามระยะเส้นพับ':gap>0?'ระยะห่างปลายฝา '+fmt(gap)+' มม.':'ฝาคู่นอกเกยกัน '+fmt(-gap)+' มม.')+(innerOverlap>.01?' · ฝาคู่ในซ้อน '+fmt(innerOverlap)+' มม.':'')+' · '+($('basis').value==='crease'?'ใช้ระยะเส้นพับที่กรอก':'แบบร่างตามขนาดที่กรอก')+' · ตรวจระยะเผื่อกับซัพฯ ก่อนผลิต';
+ $('toolbarDims').textContent=['len','wid','hei'].map(id=>fmt(num(id))).join(' × ')+' mm';$('depth').placeholder='Auto · '+fmt(g.w/2)+' mm';$('flapDepthStatus').textContent='ฝาบน '+fmt(g.top)+' / ฝาล่าง '+fmt(g.f)+' มม. · '+(g.flapAuto?'Auto: ครึ่งหนึ่งของความกว้างระหว่างเส้นพับ':'Manual: คงค่าที่กรอกไว้');$('flapDepthStatus').classList.toggle('flap-warning',!g.flapAuto&&Math.abs(gap)>=.01);$('sheet').textContent=fmt(g.width)+' × '+fmt(g.height)+' มม.';
+ $('check').textContent=(g.flapAuto?'Auto flap '+fmt(g.f)+' มม. · ':'Manual flap '+fmt(g.f)+' มม. · ')+(Math.abs(gap)<.01?'ฝาคู่นอกชนกลางตามระยะเส้นพับ':gap>0?'ระยะห่างปลายฝา '+fmt(gap)+' มม.':'ฝาคู่นอกเกยกัน '+fmt(-gap)+' มม.')+(innerOverlap>.01?' · ฝาคู่ในซ้อน '+fmt(innerOverlap)+' มม.':'')+' · '+($('basis').value==='crease'?'ใช้ระยะเส้นพับที่กรอก':'แบบร่างตามขนาดที่กรอก')+' · ตรวจระยะเผื่อกับซัพฯ ก่อนผลิต';
  const printable=visibleItems().length>0||(inkMode()==='original'&&$('lines').checked);
  for(const id of ['svg','pdf','package'])$(id).disabled=!printable;
  updatePreflight();
@@ -213,6 +213,7 @@ $('remove').onclick=()=>deleteSelected();
 for(const [id,k] of [['ix','x'],['iy','y'],['iw','w']])$(id).onchange=()=>{if($(id).validity.valid&&items[active]&&!items[active].locked){delete items[active].brandAnchor;items[active][k]=num(id);}redraw();};
 $('lines').addEventListener('change',redraw);
 document.querySelectorAll('#dims input,#spec input,#type,#basis,#tape,#panelOrder').forEach(e=>e.addEventListener('input',redraw));
+$('autoFlapDepth').onclick=()=>{$('depth').value='';redraw();};
 const canvas=$('model');
 // Keep the backing store proportional to its actual display size (no CSS stretching).
 function resizeModel(){const r=canvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}render3();}

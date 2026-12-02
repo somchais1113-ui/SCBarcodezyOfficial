@@ -194,3 +194,9 @@ main{max-width:none;padding:0 12px 12px}.work-toolbar{display:flex;align-items:c
 #tools #standardLibrary .tile.wide{min-height:66px}
 #tools #standardLibrary .tile.wide img,#tools #standardLibrary .tile[data-kind=set] img{height:42px}
 @media(max-width:520px){.grouped-toolbar .category-align,.grouped-toolbar .category-paragraph{flex:1 1 100%}#tools{padding:12px}}
+
+/* Automatic flap depth feedback, adjacent to box dimensions. */
+#tools .flap-depth-info{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:8px 9px;margin:6px 0 10px;background:#edf5f0;border:1px solid #c9ded0;border-radius:6px}
+#tools .flap-depth-info small{flex:1 1 130px;color:#285940;font-size:12px}
+#tools .flap-depth-info .flap-warning{color:#9a480b}
+#tools #autoFlapDepth{font-size:11px;color:#176348;padding:4px 7px;border-color:#9bc4ae;white-space:nowrap}
