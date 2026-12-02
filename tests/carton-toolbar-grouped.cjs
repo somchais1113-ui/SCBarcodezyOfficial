@@ -19,9 +19,9 @@ assert.match(grouped,/\.toolbar-size \.toolbar-dims\{[^}]*font-size:15px/);
 assert.match(grouped,/\.tool-category button,\.grouped-toolbar \.toolbar-menu summary\{[^}]*font-size:13px/);
 const luminance=h=>{const v=h.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2];};
 const colors=[...grouped.matchAll(/--group-ink:(#[0-9a-f]{6});--group-tint:(#[0-9a-f]{6});--group-line:(#[0-9a-f]{6})/g)];
-assert.equal(colors.length,6);
+assert.equal(colors.length,7);
 for(const [,ink,tint] of colors)assert.ok((luminance(tint)+.05)/(luminance(ink)+.05)>=4.5,ink);
-assert.ok(html.includes('carton.css?v=gtin1'));
+assert.ok(html.includes('carton.css?v=gtin-fix1'));
 console.log('Toolbar readability and five group color contrast checks passed');
 
 assert.ok(toolbar.includes('id="tools-align"'));assert.ok(toolbar.includes('id="tools-paragraph"'));
