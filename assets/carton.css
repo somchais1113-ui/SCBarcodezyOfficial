@@ -318,3 +318,18 @@ main{max-width:none;padding:0 12px 12px}.work-toolbar{display:flex;align-items:c
 #exportDialog #inkHint{display:block;font-size:11px;line-height:1.45;margin-top:4px}
 #exportDialog #mockup{grid-column:1/-1;background:#fff0df;border-color:#e5b380;color:#944400;font-weight:750}
 #exportDialog #mockup:hover{background:#ffe0bd}
+
+/* Compact camera presets and 2D zoom status bar. */
+.preview3 .foot{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.camera-views{display:flex;align-items:center;gap:2px;flex:none}
+.camera-views button{display:grid;place-items:center;width:28px;height:28px;padding:3px;border:1px solid transparent;border-radius:5px;background:transparent;color:#52677f}
+.camera-views button:hover,.camera-views button[aria-pressed=true]{background:#e1ecfc;border-color:#adc4e6;color:#194e9e}
+.camera-views button:focus-visible,.dieline-zoom button:focus-visible{outline:2px solid #2055b8;outline-offset:1px}
+.dieline-bottom{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 8px;flex:none;min-height:32px;border-top:1px solid #e1e8f0;background:#fff}
+.workspace .dieline-bottom .legend{padding:4px 8px;min-width:0;flex:1 1 170px}
+.dieline-zoom{display:flex;align-items:center;gap:5px;padding:3px 8px;flex:none}
+.dieline-zoom output{width:53px;text-align:right;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;color:#40566e}
+.dieline-zoom button{width:25px;height:24px;display:grid;place-items:center;padding:0;border:1px solid #d4dfeb;border-radius:4px;background:#f7f9fc;color:#294b70;font-size:16px;line-height:1}
+.dieline-zoom input[type=range]{width:clamp(70px,9vw,125px);margin:0;accent-color:#3267ae;cursor:pointer}
+#tools #cartonGtinLocation{width:100%;min-width:0;background:#f4f7fa;border:1px solid #c5d5e5;border-radius:6px;min-height:34px;font-size:13px;color:#172d47}
+@media(max-width:520px){.dieline-zoom{margin-left:auto}.dieline-zoom input[type=range]{width:85px}.camera-views button{width:30px;height:30px}}
