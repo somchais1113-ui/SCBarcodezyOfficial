@@ -105,13 +105,13 @@ function controls(){
 let brandGeometryKey='';
 function redraw(){
  try{g=geometry();}catch(e){g=null;$('check').textContent=e.message;$('flat').replaceChildren();$('sheet').textContent='';$('toolbarDims').textContent='ตรวจขนาดกล่อง';$('flapDepthStatus').textContent='ตรวจขนาดก่อนคำนวณฝาพับ';render3();for(const id of ['svg','pdf','jpeg','package'])$(id).disabled=true;return;}
- names.splice(0,4,...(g.shortFirst?['ขวา','หลัง','ซ้าย','หน้า']:['หน้า','ขวา','หลัง','ซ้าย']));for(const opt of $('targetPanel').options){const [i,part]=opt.value.split('-');opt.textContent=({wall:'ผนัง',top:'ฝาบน',bottom:'ฝาล่าง'})[part]+' · '+names[+i];}currentTarget();syncAutoSize();const bk=JSON.stringify([g.l,g.w,g.h,g.f,g.top,g.shortFirst]);if(bk!==brandGeometryKey&&!restoring){for(const o of items)if(o.brandAnchor)CartonBrandDNA.reflow(o,partBox(o.i,o.part),assets[o.asset]);}brandGeometryKey=bk;items.forEach(constrain);drawing($('flat'),true,true);controls();render3();
+ names.splice(0,4,...(g.shortFirst?['ขวา','หลัง','ซ้าย','หน้า']:['หน้า','ขวา','หลัง','ซ้าย']));for(const opt of $('targetPanel').options){const [i,part]=opt.value.split('-');opt.textContent=({wall:'ผนัง',top:'ฝาบน',bottom:'ฝาล่าง'})[part]+' · '+names[+i];}currentTarget();syncAutoSize();const bk=JSON.stringify([g.l,g.w,g.h,g.f,g.top,g.shortFirst]);if(bk!==brandGeometryKey&&!restoring){for(const o of items)if(o.brandAnchor)CartonBrandDNA.reflow(o,partBox(o.i,o.part),assets[o.asset]);}brandGeometryKey=bk;syncAutoBarcode();items.forEach(o=>{if(!Number.isInteger(o.autoBarcodeGuide))constrain(o);});drawing($('flat'),true,true);controls();render3();
  const gap=g.w-2*g.f,innerOverlap=2*g.f-g.l;
  $('toolbarDims').textContent=['len','wid','hei'].map(id=>fmt(num(id))).join(' × ')+' mm';$('depth').placeholder='Auto · '+fmt(g.w/2)+' mm';$('flapDepthStatus').textContent='ฝาบน '+fmt(g.top)+' / ฝาล่าง '+fmt(g.f)+' มม. · '+(g.flapAuto?'Auto: ครึ่งหนึ่งของความกว้างระหว่างเส้นพับ':'Manual: คงค่าที่กรอกไว้');$('flapDepthStatus').classList.toggle('flap-warning',!g.flapAuto&&Math.abs(gap)>=.01);$('sheet').textContent=fmt(g.width)+' × '+fmt(g.height)+' มม.';
  $('check').textContent=(g.flapAuto?'Auto flap '+fmt(g.f)+' มม. · ':'Manual flap '+fmt(g.f)+' มม. · ')+(Math.abs(gap)<.01?'ฝาคู่นอกชนกลางตามระยะเส้นพับ':gap>0?'ระยะห่างปลายฝา '+fmt(gap)+' มม.':'ฝาคู่นอกเกยกัน '+fmt(-gap)+' มม.')+(innerOverlap>.01?' · ฝาคู่ในซ้อน '+fmt(innerOverlap)+' มม.':'')+' · '+($('basis').value==='crease'?'ใช้ระยะเส้นพับที่กรอก':'แบบร่างตามขนาดที่กรอก')+' · ตรวจระยะเผื่อกับซัพฯ ก่อนผลิต';
  const printable=visibleItems().length>0||(inkMode()==='original'&&$('lines').checked);
  for(const id of ['svg','pdf','package'])$(id).disabled=!printable;
- updatePreflight();
+ updatePreflight();refreshCartonBarcode();
  $('jpeg').disabled=false;
  if(!printable)$('check').textContent+=' · วางกราฟิกบนแบบคลี่เพื่อส่งไฟล์พิมพ์';
  const outside=visibleItems().filter(o=>!o.locked&&outsideSafe(o)).length;if(outside)$('check').textContent+=' · ⚠ '+outside+' องค์ประกอบอยู่นอก Safe Area';
@@ -291,30 +291,37 @@ function portableVector(data){
  }
  return root;
 }
-$('addCode').onclick=async()=>{
- if(!g)return;
- const digits=$('code').value.trim();
- if(!isValidGtin(digits,14)){$('status').textContent='กรุณาตรวจเลข ITF-14 และหลักตรวจสอบ';return;}
+function readCartonGTIN(){return {gtinLevel:$('cartonGtinLevel').value,gtin13:$('cartonGtin13').value.trim(),title:$('cartonGtinTitle').value,subtitle:$('cartonGtinSubtitle').value,thaiName:$('cartonGtinThai').value,qty:$('cartonGtinQty').value.trim(),location:$('cartonGtinLocation').value,grossWeight:$('cartonGtinWeight').value.trim(),lotNo:$('cartonGtinLot').value,manualItf14:$('code').value.trim()};}
+function legacyBarcode(digits){if(!isValidGtin(digits,14))throw Error('ตรวจเลข ITF-14 และ Check Digit');
  const bars=encodeITF14Rects(digits,{x:12,y:4,height:28,width:100}).replaceAll('class="black"','fill="black"');
  // Keep human-readable digits portable by using the application's shipped outline font.
  const font=opentype.parse(Uint8Array.from(atob(labelFonts.PraJad),c=>c.charCodeAt(0)).buffer);
  const path=font.getPath(digits,0,0,8),bounds=path.getBoundingBox(),offset=(124-bounds.x2-bounds.x1)/2;
- const data='<svg xmlns="'+ns+'" viewBox="0 0 124 45" width="124" height="45"><rect width="124" height="45" fill="white"/><rect x="2" y="2" width="120" height="32" fill="none" stroke="black" stroke-width="2"/>'+bars+'<path transform="translate('+offset+' 42)" d="'+path.toPathData(4)+'"/></svg>';
- const img=new Image(),url='data:image/svg+xml;base64,'+btoa(data);img.src=url;await img.decode();
- const id=assets.length;assets.push({name:digits,url,img,barcode:true,vector:portableVector(data),ratio:124/45});
- place(id,currentTarget());
-};
+ return '<svg xmlns="'+ns+'" viewBox="0 0 124 45" width="124" height="45"><rect width="124" height="45" fill="white"/><rect x="2" y="2" width="120" height="32" fill="none" stroke="black" stroke-width="2"/>'+bars+'<path transform="translate('+offset+' 42)" d="'+path.toPathData(4)+'"/></svg>';
+
+}
+function barcodePlan(w,h){return CartonGTIN.placements(CartonBrandDNA.barcodeGuides(),partBox,w,h);}
+function autoBarcodeProblems(){if(!g)return [];const problems=[];for(const o of items.filter(o=>Number.isInteger(o.autoBarcodeGuide))){const a=assets[o.asset],p=barcodePlan(a.mmWidth,a.mmWidth/a.ratio)[o.autoBarcodeGuide];if(!p||!p.valid)problems.push('ฉลาก '+a.name+' ไม่พอดีตำแหน่ง DNA '+(o.autoBarcodeGuide+1));}return problems;}
+function syncAutoBarcode(){for(const o of items.filter(o=>Number.isInteger(o.autoBarcodeGuide))){const a=assets[o.asset],p=barcodePlan(a.mmWidth,a.mmWidth/a.ratio)[o.autoBarcodeGuide];if(p?.valid){Object.assign(o,{i:p.i,part:p.part,w:p.w,x:p.x,y:p.y,angle:0});}}}
+let barcodeBusy=false;
+function refreshCartonBarcode(){const d=readCartonGTIN(),manual=d.gtinLevel==='manual',guides=CartonBrandDNA.barcodeGuides(),auto=$('autoBarcode');$('cartonGtinFields').hidden=manual;$('cartonCodeLabel').textContent=manual?'เลข ITF-14 (14 หลัก)':'ITF-14 ที่กำหนดเอง (ไม่บังคับ)';auto.disabled=!guides.length;$('addCode').textContent=guides.length&&auto.checked?'สร้าง / อัปเดต '+guides.length+' ตำแหน่ง':'วางบนแผงที่เลือก';let msg=guides.length?'พบ '+guides.length+' ตำแหน่ง Barcode ใน Brand DNA':'Custom: วางบนแผงที่เลือก';let valid=false;const preview=$('cartonBarcodePreview');preview.replaceChildren();try{const digits=manual?d.manualItf14:CartonGTIN.getITF14(CartonGTIN.assertValid(d)).value;if(!isValidGtin(digits,14))throw Error('ตรวจเลข ITF-14 และ Check Digit');const size=CartonGTIN.sizes[d.gtinLevel];msg+=' · '+digits+' · '+size.w+' × '+size.h+' mm';const src=manual?legacyBarcode(digits):CartonGTIN.build(d),img=new Image();img.alt='ITF-14 '+digits;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);preview.append(img);if(g&&guides.length&&auto.checked){const bad=barcodePlan(size.w,size.h).filter(p=>!p.valid);if(bad.length)throw Error('ช่อง DNA '+bad.map(p=>(p.index+1)+' ('+fmt(p.gw)+' × '+fmt(p.gh)+' mm)').join(', ')+' เล็กกว่าฉลาก · เลือก Lv3 หรือปรับกล่อง / วางเอง');}else if(g){const b=currentTarget()?.b;if(!b||b.w<size.w||b.h<size.h)throw Error('แผงเล็กกว่าฉลาก');}valid=!!g;}catch(e){msg+=' · '+e.message;}$('cartonBarcodeStatus').textContent=msg;$('addCode').disabled=barcodeBusy||!valid;}
+for(const id of ['cartonGtinLevel','cartonGtin13','cartonGtinTitle','cartonGtinSubtitle','cartonGtinThai','cartonGtinQty','cartonGtinLocation','cartonGtinWeight','cartonGtinLot','code','autoBarcode'])$(id).addEventListener('input',refreshCartonBarcode);
+$('addCode').onclick=async()=>{if(!g||barcodeBusy)return;barcodeBusy=true;$('addCode').disabled=true;try{const d=readCartonGTIN(),manual=d.gtinLevel==='manual',digits=manual?d.manualItf14:CartonGTIN.getITF14(CartonGTIN.assertValid(d)).value,size=CartonGTIN.sizes[d.gtinLevel],src=manual?legacyBarcode(digits):CartonGTIN.build(d),vector=portableVector(src);if(!vector)throw Error('ฉลากไม่เป็น Vector ที่รองรับ');const brand=CartonBrandDNA.selectedId(),auto=$('autoBarcode').checked&&CartonBrandDNA.barcodeGuides().length>0;const img=new Image(),url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);img.src=url;await img.decode();if(!g||brand!==CartonBrandDNA.selectedId())throw Error('Brand หรือขนาดเปลี่ยนระหว่างสร้างฉลาก กรุณาลองอีกครั้ง');const ps=auto?barcodePlan(size.w,size.h):[];if(auto&&(!ps.length||ps.some(p=>!p.valid)))throw Error('ฉลากไม่พอดีตำแหน่ง Brand DNA');const target=currentTarget();if(!auto&&(!target||target.b.w<size.w||target.b.h<size.h))throw Error('แผงเล็กกว่าฉลาก');const id=assets.push({name:'ITF-14 '+digits,url,img,barcode:true,vector,ratio:size.w/size.h,mmWidth:size.w,gtinData:{...d}})-1;
+ if(auto){for(let i=items.length-1;i>=0;i--)if(items[i].brandPreset===brand&&Number.isInteger(items[i].autoBarcodeGuide))items.splice(i,1);for(const p of ps)items.push({asset:id,i:p.i,part:p.part,w:p.w,x:p.x,y:p.y,brandPreset:brand,autoBarcodeGuide:p.index,brandElement:'ITF-14 · '+digits});active=items.length-1;extraSelected.clear();choosePanel(items[active].i,items[active].part);$('acceptConversion').checked=false;redraw();$('status').textContent='อัปเดต '+ps.length+' ตำแหน่ง Barcode · '+digits+' · คงขนาดฉลาก';}
+ else place(id,target);
+ }catch(e){$('status').textContent=e.message;}finally{barcodeBusy=false;refreshCartonBarcode();}};
 function inkMode(){return $('inkMode').value;}
 function spotConfig(){return {name:$('spotName').value.trim(),color:$('spotColor').value};}
  function inkPreview(a){return CartonInk.preview(a,inkMode(),spotConfig().color);}
  let includeOriginalLines=$('lines').checked;
 function updateExportMargin(){const e=$('exportMargin');if(!g||!e.validity.valid){$('exportArtboardSize').textContent='ตรวจขนาดและระยะเผื่อ Artboard';return;}const a=CartonProduction.artboard(g,Number(e.value));$('exportArtboardSize').textContent='Artboard '+fmt(a.width)+' × '+fmt(a.height)+' mm · Dieline '+fmt(g.width)+' × '+fmt(g.height)+' mm · 1:1';}
 $('exportMargin').addEventListener('input',()=>{CartonShare.clear();updatePreflight();});
-function updatePreflight(){if(!g)return;updateExportMargin();const plan=CartonProduction.preflight(visibleItems(),assets,inkMode(),spotConfig());$('preflight').textContent=plan.message;$('conversionLabel').hidden=!plan.ack;const blocked=!$('exportMargin').validity.valid||plan.errors.length>0||(plan.ack&&!$('acceptConversion').checked);$('pdf').disabled=blocked;$('package').disabled=blocked;}
+function updatePreflight(){if(!g)return;updateExportMargin();const plan=CartonProduction.preflight(visibleItems(),assets,inkMode(),spotConfig());const barcodeErrors=autoBarcodeProblems();$('preflight').textContent=[...barcodeErrors,plan.message].join('\n');$('conversionLabel').hidden=!plan.ack;const blocked=barcodeErrors.length>0||!$('exportMargin').validity.valid||plan.errors.length>0||(plan.ack&&!$('acceptConversion').checked);$('pdf').disabled=blocked;$('package').disabled=blocked;}
 $('acceptConversion').onchange=updatePreflight;
 $('inkMode').onchange=()=>{$('spotOptions').hidden=inkMode()!=='blue';$('inkHint').textContent=inkMode()==='original'?'CMYK · แปลง RGB เป็น DeviceCMYK (ไม่มี ICC)':'1 Colour · เว้นสีขาวเป็นเนื้อกระดาษในภาพ Raster · เส้นโครงสร้างแยกจากงานพิมพ์';$('acceptConversion').checked=false;if(window.syncInkCompact)window.syncInkCompact();redraw();};
 $('spotName').oninput=()=>{updatePreflight();};$('spotColor').oninput=()=>{window.syncInkCompact?.();redraw();};
 async function output(kind){
+ if(kind!=='jpeg'&&autoBarcodeProblems().length)throw Error('ตรวจขนาด Barcode ในตำแหน่ง Brand DNA ก่อนส่งออก');
  if(!g||$(kind).disabled)throw Error('ตรวจขนาดกล่องและวางกราฟิกก่อนส่งไฟล์พิมพ์');
  const margin=Number($('exportMargin').value);if(!$('exportMargin').validity.valid)throw Error('ตรวจระยะเผื่อ Artboard');const board=CartonProduction.artboard(g,margin),name='Carton_'+[g.l,g.w,g.h].map(fmt).join('x'),el=node('svg',{xmlns:ns,width:board.width+'mm',height:board.height+'mm'});
  const ink=inkMode(),mono=ink!=='original';
@@ -332,7 +339,7 @@ async function output(kind){
     for(const k of ['x','y','width','height','transform'])if(im.hasAttribute(k))symbol.setAttribute(k,im.getAttribute(k));im.replaceWith(symbol);
    }else if(mono&&asset.barcode){
     const symbol=asset.vector.cloneNode(true),color=ink==='black'?CartonInk.blackHex:spotConfig().color;
-    symbol.querySelector('rect[fill="white"]').remove();symbol.setAttribute('fill',color);
+    symbol.querySelector('rect[fill="white"]')?.remove();symbol.setAttribute('fill',color);
     for(const el of symbol.querySelectorAll('[fill="black"]'))el.setAttribute('fill',color);
     for(const el of symbol.querySelectorAll('[stroke="black"]'))el.setAttribute('stroke',color);
     for(const k of ['x','y','width','height','transform'])if(im.hasAttribute(k))symbol.setAttribute(k,im.getAttribute(k));im.replaceWith(symbol);
@@ -380,7 +387,7 @@ function cloneAsset(asset){
 }
 function cloneItemData(index){
  const o=items[index];if(!o||o.locked)return null;const a=assets[o.asset];
- return {item:{...o,locked:false,groupId:undefined},asset:cloneAsset(a)};
+ const item={...o,locked:false,groupId:undefined};if(Number.isInteger(item.autoBarcodeGuide)){delete item.autoBarcodeGuide;delete item.brandPreset;delete item.brandElement;}return {item,asset:cloneAsset(a)};
 }
 function copyActive(){const data=selectedObjects().map(o=>cloneItemData(items.indexOf(o)));if(!data.length)return false;clipboardItem=data;$('status').textContent='คัดลอก '+data.length+' องค์ประกอบ';updateAdvanced();return true;}
 function pasteCopied(){if(!clipboardItem?.length||!g)return false;const copies=[];for(const c of clipboardItem){const a=cloneAsset(c.asset),assetIndex=assets.push(a)-1,o={...c.item,asset:assetIndex,x:c.item.x,y:c.item.y};items.push(o);copies.push(o);constrain(o);a.img.decode().then(redraw).catch(()=>{});}moveSet(copies.map(o=>({o,x:o.x,y:o.y})),8,8);active=items.length-1;extraSelected=new Set(copies.slice(0,-1));choosePanel(items[active].i,items[active].part);$('acceptConversion').checked=false;redraw();$('status').textContent='วาง '+copies.length+' องค์ประกอบ';return true;}

@@ -269,3 +269,17 @@ main{max-width:none;padding:0 12px 12px}.work-toolbar{display:flex;align-items:c
 }
 @media(max-width:1050px){#tools #toolBody{overflow:visible}#tools{overflow:visible;height:auto;max-height:none}.layout{grid-template-areas:"workspace workspace" "tools inspector";grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.workspace{height:clamp(300px,50vh,480px)}.inspector{height:auto}}
 @media(max-width:520px){.layout{grid-template-areas:"workspace" "tools" "inspector";grid-template-columns:minmax(0,1fr)}#tools #panel-setup #dims{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* GTIN & prominent Trace launcher */
+.grouped-toolbar .category-trace{--group-ink:#944400;--group-tint:#ffead4;--group-line:#e6ad76;border-left:3px solid var(--group-ink)}
+.grouped-toolbar #openTrace{display:flex;align-items:center;gap:6px;width:auto;min-height:35px;margin:0;padding:5px 12px;background:#a84a00;color:white;border-radius:5px;font-size:13px;font-weight:750}
+.grouped-toolbar #openTrace:hover{background:#873c00;color:white}
+#tools #cartonGtinFields[hidden]{display:none}
+#tools #cartonGtinFields input,#tools #code{width:100%;min-width:0}
+#tools #cartonGtinFields label{margin:6px 0}
+#tools .gtin-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 7px}
+#tools .barcode-auto{display:flex;align-items:center;gap:6px;padding:8px;background:#e5f0fb;border-radius:6px;color:#194e9e}
+#tools #cartonBarcodeStatus{display:block;color:#405c78;line-height:1.5;padding:6px 0;overflow-wrap:anywhere}
+#tools #cartonBarcodePreview:empty{display:none}
+#tools #cartonBarcodePreview{padding:8px;background:white;border:1px solid #d4dfeb;border-radius:6px;text-align:center}
+#tools #cartonBarcodePreview img{display:block;width:100%;max-height:140px;object-fit:contain}

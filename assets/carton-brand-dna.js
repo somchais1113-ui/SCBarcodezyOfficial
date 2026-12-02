@@ -64,9 +64,11 @@ const CartonBrandDNA=(()=>{
  }
  function sizeSpec(){return sizePlacements[selected]||null;}
  function selectedId(){return selected;}
+ function barcodeGuides(){return (getMaster(selected)?.nonprintGuides||[]).map(q=>({...q}));}
  function drawGuides(el){
   const p=getMaster(selected);if(!p)return;
-  for(const q of p.nonprintGuides){
+  for(const [index,q] of p.nonprintGuides.entries()){
+   if(items.some(o=>o.brandPreset===selected&&o.autoBarcodeGuide===index))continue;
    const b=partBox(q.panel,q.part);if(!b.h)continue;
    const x=b.x+q.x*b.w,y=b.y+q.y*b.h,w=q.w*b.w,h=q.h*b.h;
    node('rect',{x,y,width:w,height:h,fill:'none',stroke:'#0896c2','stroke-width':.7,'stroke-dasharray':'3 2','vector-effect':'non-scaling-stroke','pointer-events':'none','data-guide':'brand-barcode'},el);
@@ -121,5 +123,5 @@ const CartonBrandDNA=(()=>{
   }catch(err){$('brandStatus').textContent=err.message;}};
  }
  function syncFromItems(){selected=items.find(o=>o.brandPreset)?.brandPreset||'';$('brandPreset').value=selected;info();}
- return {init,reflow,syncFromItems,drawGuides,sizeSpec,selectedId};
+ return {init,reflow,syncFromItems,drawGuides,sizeSpec,selectedId,barcodeGuides};
 })();
