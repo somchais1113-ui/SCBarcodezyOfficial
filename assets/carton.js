@@ -349,6 +349,21 @@ $('pdfFile').onchange=async e=>{const file=e.target.files[0];if(file)try{await C
 for(const [kind] of CartonStandard.definitions)registerAsset(CartonStandard.asset(kind,kind==='dhas'?'CHINA':kind==='stack'?'4':kind==='set'?{count:'4',gap:5/35}:''),'standardLibrary');
 const toolBody=$('toolBody');let toolGroup=null;for(const child of [...toolBody.children]){if(child.tagName==='H2'||!toolGroup){toolGroup=document.createElement('div');toolGroup.className='tool-group';toolBody.append(toolGroup);}toolGroup.append(child);}const itemGroup=document.createElement('div');itemGroup.className='tool-group';const itemTitle=document.createElement('h2');itemTitle.textContent='จัดวาง / ปรับขนาด';itemGroup.append($('item'));$('properties').append(itemGroup);
 
+// Keep one tool category visible without rebuilding controls or losing values.
+function activateToolTab(key,tabs,panels,focus=false){
+ const index=tabs.findIndex(b=>b.dataset.toolTab===key);if(index<0||!panels[index])return false;
+ tabs.forEach((b,i)=>{b.setAttribute('aria-selected',String(i===index));b.tabIndex=i===index?0:-1;panels[i].hidden=i!==index;});
+ if(focus)tabs[index].focus();return true;
+}
+function initToolTabs(){
+ const tabs=[...$('toolTabs').querySelectorAll('[data-tool-tab]')];
+ const anchors=['dims','elementDrop','standardSection','barcodeSection'];
+ const panels=anchors.map((id,i)=>{const p=$(id).closest('.tool-group');p.id='panel-'+tabs[i].dataset.toolTab;p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby',tabs[i].id);return p;});
+ const select=(key,focus=false)=>{if(activateToolTab(key,tabs,panels,focus))toolBody.scrollTop=0;};
+ for(const [i,b] of tabs.entries()){b.onclick=()=>select(b.dataset.toolTab);b.onkeydown=e=>{let next;if(e.key==='ArrowRight')next=(i+1)%tabs.length;else if(e.key==='ArrowLeft')next=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')next=0;else if(e.key==='End')next=tabs.length-1;else return;e.preventDefault();e.stopPropagation();select(tabs[next].dataset.toolTab,true);};}
+ select('setup');
+}
+
 function buildInkCompact(){
  const inkGroup=[...toolBody.querySelectorAll('.tool-group')].find(g=>g.querySelector('#inkMode'));if(!inkGroup)return;
  const inkLabel=$('inkMode').closest('label'),compact=document.createElement('div');compact.className='header-ink';
@@ -392,10 +407,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('workspace').clas
 
 function setObjectAngle(value){const o=items[active];if(!o||o.locked||!g||!Number.isFinite(value))return;const angle=CartonTransform.norm(value),b=partBox(o.i,o.part),q=CartonTransform.extents(o.w,o.w/assets[o.asset].ratio,angle);if(q.w>b.w+.001||q.h>b.h+.001){$('status').textContent='หมุนไม่ได้: วัตถุใหญ่กว่าพื้นที่ที่เลือก';controls();return;}delete o.brandAnchor;o.angle=angle;redraw();}
 $('targetPanel').onchange=e=>{const [i,part]=e.target.value.split('-');choosePanel(+i,part);active=-1;extraSelected.clear();redraw();};$('objectAngle').onchange=e=>setObjectAngle(Number(e.target.value));$('rotateCCW').onclick=()=>setObjectAngle((items[active]?.angle||0)-90);$('rotateCW').onclick=()=>setObjectAngle((items[active]?.angle||0)+90);
-CartonBrandDNA.init();buildInkCompact();moveClipboardHint();CartonText.init();
+CartonBrandDNA.init();buildInkCompact();initToolTabs();moveClipboardHint();CartonText.init();
 initAdvanced();CartonTrace.init({registerAsset,place,currentTarget});
 window.SCBarcodezyDeepAssetAPI={registerAsset,place,currentTarget};
-$('toggleTools').onclick=()=>{toolBody.hidden=!toolBody.hidden;$('toggleTools').setAttribute('aria-expanded',String(!toolBody.hidden));$('toggleTools').textContent=toolBody.hidden?'แสดงเครื่องมือ':'ซ่อนเครื่องมือ';};
+$('toggleTools').onclick=()=>{toolBody.hidden=!toolBody.hidden;$('toolTabs').hidden=toolBody.hidden;$('toggleTools').setAttribute('aria-expanded',String(!toolBody.hidden));$('toggleTools').textContent=toolBody.hidden?'แสดงเครื่องมือ':'ซ่อนเครื่องมือ';};
 const exportDialog=$('exportDialog');
 CartonShare.init(download);
 $('openExport').onclick=()=>{CartonShare.reset();updatePreflight();$('exportStatus').textContent='';exportDialog.showModal();};
