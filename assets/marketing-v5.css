@@ -34,3 +34,21 @@ html[data-home-theme=dark] .v5-main .v5-btn{color:#142033}.v5-main .v5-outline,h
 @media(max-width:370px){.v5-tools{grid-template-columns:1fr}.v5-tool-media{aspect-ratio:2.6}}
 @media(prefers-reduced-motion:reduce){.v5-main *{transition:none!important;animation:none!important}.v5-main .v5-reveal{opacity:1!important;transform:none!important}}
 .v5-main .v5-reveal{opacity:0;transform:translateY(13px);transition:opacity .65s ease,transform .65s ease}.v5-main .v5-reveal.v5-visible{opacity:1;transform:none}
+
+/* V5.0 release candidate: deterministic editorial mosaic, compact mobile launch and robust keyboard/touch targets. */
+.v5-main .v5-mosaic{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(3,clamp(62px,7vw,105px));grid-auto-rows:auto}
+.v5-main .v5-mosaic img:nth-child(1){grid-area:1/1/3/5}
+.v5-main .v5-mosaic img:nth-child(2){grid-area:1/5/2/9}
+.v5-main .v5-mosaic img:nth-child(3){grid-area:1/9/2/13}
+.v5-main .v5-mosaic img:nth-child(4){grid-area:2/5/4/9}
+.v5-main .v5-mosaic img:nth-child(5){grid-area:2/9/3/13}
+.v5-main .v5-mosaic img:nth-child(6){grid-area:3/1/4/3}
+.v5-main .v5-mosaic img:nth-child(7){grid-area:3/3/4/5}
+.v5-main .v5-mosaic img:nth-child(8){grid-area:3/9/4/13}
+.v5-main .v5-tool-media .module-visual{display:block;max-width:none;min-height:0;overflow:hidden;border:0}
+.v5-main .v5-tool-actions .v5-btn{min-height:44px}
+.v5-main .v5-round{width:32px;height:32px}
+.v5-main .v5-tool-head h3{overflow-wrap:anywhere}
+.v5-main .v5-hero-art img{border-radius:14px}
+@media(max-width:790px){.v5-main .v5-hero{padding-top:18px;gap:8px}.v5-main .v5-hero-copy h1{font-size:clamp(29px,6.6vw,42px)}.v5-main .v5-hero-copy>p:not(.v5-kicker){margin:10px 0;font-size:13px}.v5-main .v5-actions{margin-top:10px}.v5-main .v5-hero-art img{max-height:145px}.v5-main .v5-mosaic{grid-template-rows:repeat(3,clamp(53px,13vw,85px))}.v5-main .v5-tool-actions .v5-btn{min-height:44px}.v5-main .v5-centered h2{font-size:24px}}
+@media(max-width:420px){.v5-main .v5-tool>p{min-height:0}.v5-main .v5-tool-actions{flex-direction:column}.v5-main .v5-tool-actions .v5-btn{width:100%}}
