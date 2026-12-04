@@ -1,0 +1,16 @@
+/* V4.3 — wide marketing canvas, original brand artwork only.
+   Scoped to landing-shell; production dimensions and Studio canvas untouched. */
+.landing-shell{--sc-page-gutter:clamp(22px,2.8vw,60px);--sc-page-width:calc(100% - 2 * var(--sc-page-gutter))}
+.landing-shell>.brand-header .frame{width:var(--sc-page-width);max-width:none}
+.landing-shell>main.frame{width:100%;max-width:none}
+.landing-shell main.frame>.workspace-heading,.landing-shell main.frame>.choices,.landing-shell .home-section-inner,.landing-shell .detail-main .detail-wrap,.landing-shell .about-editorial .detail-wrap{width:var(--sc-page-width);max-width:none;margin-inline:auto}
+.landing-shell .home-supported .brand-marquee{margin-top:clamp(18px,2.5vw,36px);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.landing-shell .home-supported .brand-marquee-track{animation-duration:64s}
+.landing-shell .home-supported .brand-marquee-item{width:clamp(160px,16vw,252px);height:clamp(80px,7vw,108px);padding:12px clamp(15px,2vw,30px);box-sizing:border-box}
+.landing-shell .home-supported .brand-marquee-item img{width:100%;max-width:205px;height:clamp(50px,5vw,76px);object-fit:contain;filter:grayscale(1);opacity:.86;transition:filter .25s ease,opacity .25s ease}
+.landing-shell .home-supported .brand-logo-masterart img,.landing-shell .home-supported .brand-logo-scintillion img{height:clamp(65px,6vw,88px);max-width:145px}
+html[data-home-theme=dark] .landing-shell .home-supported .brand-marquee-item img{filter:grayscale(1) invert(1);opacity:.9}
+@media(hover:hover){html:not([data-home-theme=dark]) .landing-shell .home-supported .brand-marquee-item:hover img{filter:none;opacity:1}html[data-home-theme=dark] .landing-shell .home-supported .brand-marquee-item:hover img{opacity:1}}
+@media(max-width:790px){.landing-shell{--sc-page-gutter:14px}.landing-shell .capability-grid{max-width:none}.landing-shell .home-supported .brand-marquee-item{width:158px;height:76px;padding:9px 15px}.landing-shell .home-supported .brand-marquee-item img{height:49px}.landing-shell .home-supported .brand-logo-masterart img,.landing-shell .home-supported .brand-logo-scintillion img{height:60px}}
+@media(max-width:420px){.landing-shell{--sc-page-gutter:12px}}
+@media(prefers-reduced-motion:reduce){.landing-shell .home-supported .brand-marquee{mask-image:none;-webkit-mask-image:none;overflow:visible}.landing-shell .home-supported .brand-marquee-track{animation:none;width:100%;will-change:auto}.landing-shell .home-supported .brand-marquee-group{width:100%;flex-wrap:wrap;justify-content:center}.landing-shell .home-supported .brand-marquee-group[aria-hidden=true]{display:none}.landing-shell .home-supported .brand-marquee-item{width:clamp(105px,18vw,220px)}.landing-shell .home-supported .brand-marquee-item img{transition:none}}
