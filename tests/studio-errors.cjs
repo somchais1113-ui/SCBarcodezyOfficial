@@ -17,11 +17,14 @@ async function check() {
     const open = name => page.goto(pathToFileURL(path.join(root,name+'.html')).href);
 
     await open('carton');
-    await page.locator('#inkMode').selectOption('blue');
+    await page.locator('#openExport').click();
+    await page.locator('#exportDialog .ink-chip[data-mode="blue"]').click();
+    assert.equal(await page.locator('#inkMode').inputValue(),'blue');
     assert(await page.locator('#pdf').isDisabled());
     assert(await page.locator('#svg').isDisabled());
     assert(await page.locator('#jpeg').isEnabled());
-    await page.locator('#inkMode').selectOption('original');
+    await page.locator('#exportDialog .ink-chip[data-mode="original"]').click();
+    assert.equal(await page.locator('#inkMode').inputValue(),'original');
     assert(await page.locator('#pdf').isEnabled());
 
     await open('studio');
