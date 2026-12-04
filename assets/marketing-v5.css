@@ -52,3 +52,14 @@ html[data-home-theme=dark] .v5-main .v5-btn{color:#142033}.v5-main .v5-outline,h
 .v5-main .v5-hero-art img{border-radius:14px}
 @media(max-width:790px){.v5-main .v5-hero{padding-top:18px;gap:8px}.v5-main .v5-hero-copy h1{font-size:clamp(29px,6.6vw,42px)}.v5-main .v5-hero-copy>p:not(.v5-kicker){margin:10px 0;font-size:13px}.v5-main .v5-actions{margin-top:10px}.v5-main .v5-hero-art img{max-height:145px}.v5-main .v5-mosaic{grid-template-rows:repeat(3,clamp(53px,13vw,85px))}.v5-main .v5-tool-actions .v5-btn{min-height:44px}.v5-main .v5-centered h2{font-size:24px}}
 @media(max-width:420px){.v5-main .v5-tool>p{min-height:0}.v5-main .v5-tool-actions{flex-direction:column}.v5-main .v5-tool-actions .v5-btn{width:100%}}
+
+/* V5 visual QA: reset the generic V4 section-card styling on editorial sections. */
+.landing-shell .v5-main>section.v5-wrap{background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
+.v5-main .v5-hero-copy,.v5-main .v5-about-hero>div:first-child{text-align:left}
+.v5-main .v5-hero-copy h1,.v5-main .v5-about-hero h1{text-align:left}
+.v5-main .v5-hero-copy h1{font-size:clamp(33px,3.25vw,47px);letter-spacing:-.045em}
+.v5-main .v5-hero-art img{border-radius:0;mask-image:linear-gradient(to bottom,transparent 0%,#000 5%,#000 93%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 5%,#000 93%,transparent 100%)}
+.v5-main .v5-credit{border-top:1px solid var(--v5-line)!important;align-items:flex-start}
+.v5-main .v5-credit .v5-btn{align-self:flex-start}
+.v5-main .v5-about-collage{min-width:0}
+@media(max-width:790px){.v5-main .v5-hero-copy h1{font-size:clamp(29px,6.6vw,42px)}.v5-main .v5-hero-copy{text-align:left}.v5-main .v5-about-hero h1{font-size:clamp(30px,6.8vw,42px)}}
