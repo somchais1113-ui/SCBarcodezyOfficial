@@ -20,11 +20,19 @@ async function check() {
     await page.locator('#openExport').click();
     await page.locator('#exportDialog .ink-chip[data-mode="blue"]').click();
     assert.equal(await page.locator('#inkMode').inputValue(),'blue');
+    // Current Carton Studio always includes a locked SIZE mark; an empty
+    // artwork fixture is tested explicitly instead of assuming the initial canvas is empty.
+    const emptyPlan=await page.evaluate(()=>CartonProduction.preflight([],[],'blue',{name:'Carton Blue',color:'#1b4189'}));
+    assert(emptyPlan.errors.some(e=>e.includes('ไม่มี Artwork')));
+    await page.locator('#spotName').fill('');
     assert(await page.locator('#pdf').isDisabled());
-    assert(await page.locator('#svg').isDisabled());
+    assert(await page.locator('#package').isDisabled());
     assert(await page.locator('#jpeg').isEnabled());
+    await page.locator('#spotName').fill('Carton Blue');
     await page.locator('#exportDialog .ink-chip[data-mode="original"]').click();
     assert.equal(await page.locator('#inkMode').inputValue(),'original');
+    assert(await page.locator('#pdf').isDisabled());
+    await page.locator('#acceptConversion').check();
     assert(await page.locator('#pdf').isEnabled());
 
     await open('studio');
