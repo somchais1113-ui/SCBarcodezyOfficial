@@ -1,0 +1,36 @@
+name: V5 release QA
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Static release checks
+        run: node tests/v5-release.cjs
+      - name: Install isolated QA dependencies
+        run: npm install --no-save --package-lock=false playwright@1.51.1 jsdom@26.1.0 @napi-rs/canvas@0.1.70
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Browser QA
+        run: |
+          python3 -m http.server 8765 >/tmp/scbarcodezy-http.log 2>&1 &
+          node tests/v5-browser.cjs
+      - name: Existing production engine checks
+        run: |
+          node tests/regression.cjs
+          node tests/studio-errors.cjs
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v5-browser-qa
+          path: qa-screenshots/
+          if-no-files-found: ignore
