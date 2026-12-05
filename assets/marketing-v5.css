@@ -63,3 +63,9 @@ html[data-home-theme=dark] .v5-main .v5-btn{color:#142033}.v5-main .v5-outline,h
 .v5-main .v5-credit .v5-btn{align-self:flex-start}
 .v5-main .v5-about-collage{min-width:0}
 @media(max-width:790px){.v5-main .v5-hero-copy h1{font-size:clamp(29px,6.6vw,42px)}.v5-main .v5-hero-copy{text-align:left}.v5-main .v5-about-hero h1{font-size:clamp(30px,6.8vw,42px)}}
+
+/* V5.0.2 — Quick Launch CTA only. Pantone 1505 C digital approximation. */
+.v5-main .v5-tool-actions{--quick-launch-orange:#ff6900}
+.v5-main .v5-tool-actions .v5-btn,html[data-home-theme=dark] .v5-main .v5-tool-actions .v5-btn{background:var(--quick-launch-orange);border-color:var(--quick-launch-orange);color:#fff;font-size:16px;font-weight:700;line-height:1.35;gap:5px;padding-inline:8px;min-width:0;white-space:normal}
+.v5-main .v5-tool-actions .v5-btn:hover,html[data-home-theme=dark] .v5-main .v5-tool-actions .v5-btn:hover{background:#d94e00;border-color:#d94e00;color:#fff}
+@media(max-width:790px){.v5-main .v5-tool-actions .v5-btn,html[data-home-theme=dark] .v5-main .v5-tool-actions .v5-btn{font-size:14px}}
