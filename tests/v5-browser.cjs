@@ -7,6 +7,18 @@ const checkEditorialSurface=async()=>{assert.equal(await page.locator('.v5-main>
 const loadImages=async()=>{await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(x=>{x.loading='eager';return x.decode().catch(()=>{})}))});assert.equal(await page.locator('img').evaluateAll(imgs=>imgs.filter(x=>!x.naturalWidth).length),0,'broken page images');};
 await page.goto(base,{waitUntil:'load'});await page.locator('#sc-language-button').waitFor();
 assert.equal(await page.locator('.v5-tool').count(),4);
+// V5.0.1: the original four motion previews must be visible without hover.
+assert.equal(await page.locator('.v5-tool-media > img').count(),0);
+assert.equal(await page.locator('.v5-tool-media [data-motion]').count(),4);
+assert.equal(await page.locator('.v5-tool-media .module-visual').evaluateAll(es=>es.filter(e=>getComputedStyle(e).opacity==='1'&&e.getBoundingClientRect().height>0).length),4);
+await page.emulateMedia({reducedMotion:'no-preference'});
+await page.locator('.v5-tools').scrollIntoViewIfNeeded();
+const motion=page.locator('.v5-tool-media [data-motion]');
+const before=await motion.evaluateAll(es=>es.map(e=>e.innerHTML));
+await page.waitForFunction(prev=>Array.from(document.querySelectorAll('.v5-tool-media [data-motion]')).every((e,i)=>e.innerHTML!==prev[i]),before,{timeout:15000});
+await page.emulateMedia({reducedMotion:'reduce'});
+await page.evaluate(()=>window.scrollTo(0,0));
+
 await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(x=>{x.loading='eager';return x.decode().catch(()=>{})}))});
 assert.equal(await page.locator('img').evaluateAll(imgs=>imgs.filter(x=>!x.naturalWidth).length),0,'broken homepage images');
 for(const [w,h] of [[1440,900],[1024,768],[430,932],[360,800]]){await page.setViewportSize({width:w,height:h});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow '+w);await page.screenshot({path:'qa-screenshots/home-'+w+'.png',fullPage:true});}
