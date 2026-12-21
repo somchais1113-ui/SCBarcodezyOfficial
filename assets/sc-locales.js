@@ -1012,3 +1012,6 @@ Object.assign(window.SC_LOCALES.en,{"สร้างบาร์โค้ดเ�
 
 // V5.0.3 — homepage SCCUSTOM feature copy (English fallback for preview locales).
 Object.assign(window.SC_LOCALES.en, {"เลือกรุ่นและสีปากกา วางโลโก้ ปรับ Artwork และเตรียมไฟล์สำหรับงานสกรีนและงานผลิตจริง":"Choose pen models and colors, place logos, customize artwork and prepare files for screen printing and production."});
+
+// V5.0.4 — shortened SCCUSTOM hero copy.
+Object.assign(window.SC_LOCALES.en, {"เลือกสีปากกา วางโลโก้ และเตรียม Artwork พร้อมผลิตจริง":"Choose pen colors, place your logo and prepare production-ready artwork."});
