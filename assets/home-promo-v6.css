@@ -112,3 +112,17 @@ html[data-home-theme=dark] .v5-assist-copy p{color:#c4d3e5}
   .v5-assist-cta{font-size:11px;padding-inline:7px}
 }
 @media(prefers-reduced-motion:reduce){#production-banner .v5-promo-slide,.v5-assist-sprite{animation:none!important;transition:none!important}.v5-assist-bar:hover .v5-assist-sprite{transform:none}}
+
+/* V5.0.9 — roam through the clear left lane; the original sprite keeps cycling. */
+.v5-assist-bar{--v5-assist-travel:max(0px,calc((100vw - 1040px)/2 - 18px))}
+@media(min-width:1100px){
+  .v5-assist-character{animation:v5-assist-roam 18s ease-in-out infinite;will-change:transform}
+}
+@keyframes v5-assist-roam{
+  0%,17%{transform:translateX(0)}
+  32%,58%{transform:translateX(calc(0px - var(--v5-assist-travel)))}
+  74%,100%{transform:translateX(0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .v5-assist-character{animation:none!important;transform:none!important;will-change:auto}
+}
