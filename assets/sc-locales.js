@@ -1015,3 +1015,6 @@ Object.assign(window.SC_LOCALES.en, {"เลือกรุ่นและสี
 
 // V5.0.4 — shortened SCCUSTOM hero copy.
 Object.assign(window.SC_LOCALES.en, {"เลือกสีปากกา วางโลโก้ และเตรียม Artwork พร้อมผลิตจริง":"Choose pen colors, place your logo and prepare production-ready artwork."});
+
+// V5.0.5 — shared hero carousel copy.
+Object.assign(window.SC_LOCALES.en, {"สร้างบาร์โค้ด แก้ไขฉลาก ออกแบบกล่องลัง และจัดแผ่นสติกเกอร์ เพื่อเตรียม Artwork พร้อมผลิตจริง":"Generate barcodes, edit labels, design cartons and arrange sticker sheets for production-ready artwork."});
