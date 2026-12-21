@@ -23,6 +23,8 @@ assert.equal((home.match(/data-promo-slide(?=\s)/g)||[]).length,4);
 for(const name of ['promo-barcode.webp','promo-carton.webp','promo-custom.webp','promo-workflow.webp','chang-bird-footer-atlas.webp'])assert.ok(fs.existsSync(path.join(root,'assets/v5',name)));
 assert.ok(home.includes('class="v5-assist-bar"')&&home.includes('class="v5-assist-sprite"'));
 assert.ok(read('assets/home-promo-v6.css').includes('background-size:600% 500%'));
+assert.ok(css.includes('v5-product-slow-zoom 12s')&&css.includes('scale(1.04)')&&css.includes('.landing-shell:has(#brand-hero)'));
+assert.ok(read('assets/home-promo-v6.css').includes('v5-assist-roam 18s'));
 new Function(read('assets/home-promo-v6.js'));
 new Function(read('assets/marketing-v5.js'));new Function(read('assets/sc-locales.js'));
 console.log('V5 landing, assets, navigation and source syntax passed.');
