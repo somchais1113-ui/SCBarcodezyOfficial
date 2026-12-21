@@ -25,6 +25,8 @@ assert.ok(home.includes('class="v5-assist-bar"')&&home.includes('class="v5-assis
 assert.ok(read('assets/home-promo-v6.css').includes('background-size:600% 500%'));
 assert.ok(css.includes('v5-product-slow-zoom 12s')&&css.includes('scale(1.04)')&&css.includes('.landing-shell:has(#brand-hero)'));
 assert.ok(read('assets/home-promo-v6.css').includes('v5-assist-roam 18s'));
+assert.ok(read('assets/home-promo-v6.css').includes('min(148px,calc((100vw - 1040px)/2 - 16px))'));
+assert.ok(read('assets/home-promo-v6.js').includes("globalCompositeOperation='lighter'"));
 new Function(read('assets/home-promo-v6.js'));
 new Function(read('assets/marketing-v5.js'));new Function(read('assets/sc-locales.js'));
 console.log('V5 landing, assets, navigation and source syntax passed.');

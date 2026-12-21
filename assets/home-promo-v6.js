@@ -23,3 +23,49 @@ if(reduced.addEventListener)reduced.addEventListener('change',e=>{if(!manual||e.
 if('IntersectionObserver'in window)new IntersectionObserver(([e])=>{visible=e.isIntersecting;schedule()},{threshold:.12}).observe(root);
 control.hidden=false;updatePlay();show(0);schedule();
 })();
+
+/* Chang•Bird: keep the original 6×5 atlas and blend adjacent poses on a single
+   transparent canvas. No sprite sheet scrolling or mismatched row transitions. */
+(()=>{'use strict';
+const sprite=document.querySelector('.v5-assist-sprite'),script=document.currentScript;
+if(!sprite||!script)return;
+const atlas=new Image(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const columns=6,rows=5,frames=columns*rows,frameTime=100;
+atlas.addEventListener('load',()=>{
+  if(atlas.naturalWidth!==1374||atlas.naturalHeight!==1145)return;
+  const size=atlas.naturalWidth/columns,canvas=document.createElement('canvas');
+  canvas.width=canvas.height=size;
+  const ctx=canvas.getContext('2d',{alpha:true});
+  if(!ctx)return;
+  const draw=(index,mix)=>{
+    const next=(index+1)%frames;
+    const paint=(i)=>ctx.drawImage(atlas,(i%columns)*size,Math.floor(i/columns)*size,size,size,0,0,size,size);
+    ctx.clearRect(0,0,size,size);
+    ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1-mix;paint(index);
+    // Add premultiplied color and alpha to blend without fading the silhouette
+    // into the page or displaying neighboring atlas cells.
+    if(mix>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=mix;paint(next)}
+    ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+  };
+  let raf=0,epoch=performance.now();
+  const tick=now=>{
+    raf=0;
+    if(reduced.matches||document.hidden)return;
+    const phase=Math.max(0,now-epoch)/frameTime,whole=Math.floor(phase);
+    const t=Math.min(1,Math.max(0,(phase-whole-.12)/.76));
+    draw(whole%frames,t*t*(3-2*t));
+    raf=requestAnimationFrame(tick);
+  };
+  const refresh=()=>{
+    if(raf)cancelAnimationFrame(raf);
+    raf=0;epoch=performance.now();draw(0,0);
+    if(!reduced.matches&&!document.hidden)raf=requestAnimationFrame(tick);
+  };
+  draw(0,0);sprite.appendChild(canvas);sprite.dataset.blended='true';
+  if(reduced.addEventListener)reduced.addEventListener('change',refresh);
+  else if(reduced.addListener)reduced.addListener(refresh);
+  document.addEventListener('visibilitychange',refresh);
+  refresh();
+},{once:true});
+atlas.src=new URL('v5/chang-bird-footer-atlas.webp',script.src).href;
+})();
