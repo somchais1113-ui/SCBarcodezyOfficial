@@ -48,20 +48,36 @@ assert.ok(await page.locator('#brand-hero .v5-product-image').evaluateAll(es=>es
 await page.locator('#brand-hero .v5-product-image-link').first().hover();
 assert.equal(await page.locator('#brand-hero .v5-product-image').first().evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
 await page.mouse.move(0,0);
-const roam=await page.locator('.v5-assist-character').evaluate(el=>{
-  const a=el.getAnimations().find(x=>x.animationName==='v5-assist-roam');if(!a)return null;
-  const copy=el.parentElement.querySelector('.v5-assist-copy'),cta=el.parentElement.querySelector('.v5-assist-cta');const c=copy.getBoundingClientRect().left,t=cta.getBoundingClientRect().left;
-  a.pause();a.currentTime=0;const start=el.getBoundingClientRect();a.currentTime=7000;const left=el.getBoundingClientRect();
-  a.currentTime=14500;const end=el.getBoundingClientRect();
-  const copySteady=Math.abs(c-copy.getBoundingClientRect().left)<1&&Math.abs(t-cta.getBoundingClientRect().left)<1;
-  a.currentTime=7000;
-  return {start:start.left,left:left.left,end:end.left,copySteady,neverCross:left.right<=start.right+1&&start.right<=c};
-});
-assert.ok(roam&&roam.left>=0&&roam.start-roam.left>=100&&Math.abs(roam.end-roam.start)<1&&roam.copySteady&&roam.neverCross,'Mascot must reach left lane and return without moving text or covering CTA');
+const checkRoam=async(w)=>{
+  await page.setViewportSize({width:w,height:900});
+  const roam=await page.locator('.v5-assist-character').evaluate(el=>{
+    const a=el.getAnimations().find(x=>x.animationName==='v5-assist-roam');if(!a)return null;
+    const copy=el.parentElement.querySelector('.v5-assist-copy'),cta=el.parentElement.querySelector('.v5-assist-cta');
+    const c=copy.getBoundingClientRect().left,t=cta.getBoundingClientRect().left,edge=document.querySelector('.v5-brand-label').getBoundingClientRect().left;
+    a.pause();a.currentTime=0;const start=el.getBoundingClientRect();a.currentTime=7000;const left=el.getBoundingClientRect();
+    a.currentTime=14500;const end=el.getBoundingClientRect();
+    const copySteady=Math.abs(c-copy.getBoundingClientRect().left)<1&&Math.abs(t-cta.getBoundingClientRect().left)<1;
+    const samples=[];for(let time=0;time<=18000;time+=250){a.currentTime=time;samples.push(el.getBoundingClientRect().left)}
+    a.currentTime=7000;
+    return {start:start.left,left:left.left,end:end.left,edge,copySteady,neverCross:left.right<=start.right+1&&start.right<=c,rangeSafe:samples.every(x=>x>=left.left-1&&x<=start.left+1)};
+  });
+  assert.ok(roam&&roam.left>=0&&Math.abs(roam.left-(roam.edge-8))<=3&&roam.start-roam.left<=148.5&&Math.abs(roam.end-roam.start)<1&&roam.copySteady&&roam.neverCross&&roam.rangeSafe,'Mascot must align to the content-side boundary and return safely: '+w+' '+JSON.stringify(roam));
+};
+for(const w of [1920,1280,1100,1440])await checkRoam(w);
 await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:'qa-screenshots/chang-bird-left.png'});
 await page.locator('.v5-assist-character').evaluate(el=>{const a=el.getAnimations().find(x=>x.animationName==='v5-assist-roam');a.play()});
-await page.locator('.v5-assist-sprite').evaluate(async(el)=>{const img=new Image();img.src=getComputedStyle(el).backgroundImage.match(/url\(["']?(.*?)["']?\)/)[1];await img.decode();if(img.naturalWidth!==1374||img.naturalHeight!==1145)throw Error('Unexpected atlas dimensions')});
-const frame=await page.locator('.v5-assist-sprite').evaluate(el=>getComputedStyle(el).backgroundPosition);await page.waitForFunction(prev=>getComputedStyle(document.querySelector('.v5-assist-sprite')).backgroundPosition!==prev,frame,{timeout:2000});
+const blended=page.locator('.v5-assist-sprite[data-blended=true] canvas');await blended.waitFor();
+assert.ok(await blended.evaluate(async canvas=>{
+  if(canvas.width!==229||canvas.height!==229)return false;
+  const ctx=canvas.getContext('2d'),unique=new Set();
+  for(let i=0;i<45;i++){
+    await new Promise(requestAnimationFrame);
+    const pixels=ctx.getImageData(40,40,150,150).data;let hash=2166136261;
+    for(let j=0;j<pixels.length;j+=4)hash=Math.imul(hash^(pixels[j]+pixels[j+1]*256+pixels[j+2]*65536+pixels[j+3]*16777216),16777619);
+    unique.add(hash);
+  }
+  return unique.size>=16;
+}),'Canvas must produce interpolated poses between atlas frames, not only abrupt discrete swaps');
 await play.click();await page.mouse.move(0,0);await page.evaluate(()=>document.activeElement.blur());await page.waitForFunction(()=>document.querySelector('[data-promo-count]').textContent==='02',null,{timeout:9000});await play.click();assert.equal(await play.getAttribute('aria-label'),'Play banner rotation');await dots.nth(0).click();await page.emulateMedia({reducedMotion:'reduce'});await page.mouse.move(0,0);
 await barcodeCTA.click();assert.equal(new URL(page.url()).hash,'#production-workspace');await page.mouse.move(0,0);await page.evaluate(()=>window.scrollTo(0,0));
 // V5.0.1: the original four motion previews must be visible without hover.
@@ -84,8 +100,11 @@ await page.locator('#sc-language-button').click();await page.locator('[data-lang
 for(const [p,sel] of [['barcode.html','#label-container'],['barcode.html?mode=batch','#batchModeBtn'],['studio.html','#imageFile'],['carton.html','#sheet'],['sticker.html','#sheet']]){await page.goto(base+p,{waitUntil:'load'});assert.equal(await page.locator(sel).count(),1,p);await page.screenshot({path:'qa-screenshots/'+p.replace(/[^a-z0-9]/gi,'-')+'.png'});console.log('Browser entry OK: '+p)}
 const touch=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});await touch.goto(base,{waitUntil:'load'});await touch.emulateMedia({reducedMotion:'no-preference'});
 assert.equal(await touch.locator('.v5-assist-character').evaluate(el=>getComputedStyle(el).animationName),'none');
-assert.equal(await touch.locator('.v5-assist-sprite').evaluate(el=>getComputedStyle(el).animationName),'v5-assist-frames');
+const mobileMascot=touch.locator('.v5-assist-sprite[data-blended=true] canvas');await mobileMascot.waitFor();const mobilePose=await mobileMascot.evaluate(c=>c.toDataURL());
+await touch.waitForFunction(prev=>document.querySelector('.v5-assist-sprite canvas').toDataURL()!==prev,mobilePose,{timeout:2000});
 await touch.emulateMedia({reducedMotion:'reduce'});
+await touch.waitForTimeout(80);
+const still=await mobileMascot.evaluate(c=>c.toDataURL());await touch.waitForTimeout(200);assert.equal(await mobileMascot.evaluate(c=>c.toDataURL()),still,'Reduced motion must freeze mascot at a stable pose');
 const touchLink=touch.locator('#brand-hero .v5-product-image-link').first();assert.equal(await touchLink.locator('.v5-product-overlay').evaluate(el=>getComputedStyle(el).opacity),'0');await touchLink.tap();assert.equal(new URL(touch.url()).hash,'#production-workspace');await touch.close();
 assert.deepEqual(errors,[]);console.log('V5 browser layout, theme, locale and all tool entry checks passed.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
