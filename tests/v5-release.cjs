@@ -16,5 +16,10 @@ assert.ok(about.includes('v5-about-collage'));assert.ok(css.includes('max-width:
 for(const p of ['index.html','about.html','tools.html','features.html','enterprise.html','barcode.html','studio.html','carton.html','sticker.html']){
  const s=read(p);for(const m of s.matchAll(/(?:src|href)="([^"]+)"/g)){const u=m[1];if(/^(https?:|data:|mailto:|tel:|javascript:)/.test(u))continue;const [f,hash]=u.split('#');const local=f.split('?')[0];if(local)assert.ok(fs.existsSync(path.join(root,local)),p+' missing '+local);if(hash&&!local)assert.ok(s.includes('id="'+hash+'"'),p+' missing anchor '+hash)}
 }
+assert.equal((home.match(/data-promo-slide(?=\s)/g)||[]).length,4);
+for(const name of ['promo-barcode.webp','promo-carton.webp','promo-custom.webp','promo-workflow.webp','chang-bird-footer-atlas.webp'])assert.ok(fs.existsSync(path.join(root,'assets/v5',name)));
+assert.ok(home.includes('class="v5-assist-bar"')&&home.includes('class="v5-assist-sprite"'));
+assert.ok(read('assets/home-promo-v6.css').includes('background-size:600% 500%'));
+new Function(read('assets/home-promo-v6.js'));
 new Function(read('assets/marketing-v5.js'));new Function(read('assets/sc-locales.js'));
 console.log('V5 landing, assets, navigation and source syntax passed.');
