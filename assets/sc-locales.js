@@ -1021,3 +1021,6 @@ Object.assign(window.SC_LOCALES.en, {"สร้างบาร์โค้ด �
 
 // V5.0.7 — promotional carousel and support footer.
 Object.assign(window.SC_LOCALES.en, {"สร้างบาร์โค้ดและฉลาก พร้อมตรวจความถูกต้องก่อนผลิต":"Create barcodes and labels, with validation before production.","ออกแบบแบบคลี่กล่องและจัดวาง Artwork ตามขนาดจริง":"Design carton dielines and place artwork at actual dimensions.","เลือกรุ่นปากกา วางโลโก้ และเตรียม Artwork":"Choose pen models, place logos and prepare artwork.","เครื่องมือสำหรับบาร์โค้ด ฉลาก กล่อง และสติกเกอร์":"Tools for barcodes, labels, cartons and stickers.","ให้ Chang•Bird ช่วยคุณไหม?":"Need a hand from Chang•Bird?","เริ่มต้นใช้งานเครื่องมือออกแบบและเตรียมไฟล์ผลิต":"Get started with design and production tools.","เริ่มต้นใช้งาน":"Get Started"});
+
+// V5.0.8 — homepage product-card descriptions.
+Object.assign(window.SC_LOCALES.en, {"สร้างบาร์โค้ด แก้ไขฉลาก ออกแบบกล่อง และจัดแผ่นสติกเกอร์ พร้อมเตรียมไฟล์สำหรับงานผลิตจริง":"Create barcodes, edit labels, design cartons and arrange sticker sheets for production-ready files.","เลือกรุ่นและสีสินค้า วางโลโก้ ดูตัวอย่าง และจัดเตรียม Artwork สำหรับงานสกรีนและงานผลิต":"Choose product models and colors, place your logo, preview the design and prepare artwork for screen printing and production."});

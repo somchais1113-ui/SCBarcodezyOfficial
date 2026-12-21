@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="assets/home-light-hero.css?v=1">
   <link rel="stylesheet" href="assets/home-continuity.css?v=1">
   <link rel="stylesheet" href="assets/home-glass-header.css?v=1">
-<link rel="stylesheet" href="assets/sc-language.css?v=1"><script defer src="assets/sc-locales.js?v=5"></script><script defer src="assets/sc-language.js?v=1"></script>
+<link rel="stylesheet" href="assets/sc-language.css?v=1"><script defer src="assets/sc-locales.js?v=6"></script><script defer src="assets/sc-language.js?v=1"></script>
 <style>
 
 /* Homepage experience: responsive glass nav, continuous theme and progressive motion. */
@@ -98,7 +98,7 @@ for(const el of nodes){if(el.getBoundingClientRect().top<innerHeight)continue;el
 @media(max-width:420px){.landing-shell>.brand-header .brand-name{font-size:16px}.landing-shell>.brand-header .brand-symbol{width:30px;height:30px}.landing-shell>.brand-header .frame{width:calc(100% - 20px);gap:6px}.landing-shell>.brand-header .home-theme-toggle{width:32px;height:32px}.landing-shell>.brand-header .sc-language-button{padding:5px 6px;min-height:32px}.landing-shell>.brand-header .home-header-nav a:last-child{padding-inline:4px}}
 @media(max-width:360px){:root{--home-header-height:92px}.landing-shell>.brand-header .frame{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:48px 36px;height:92px;gap:0 6px}.landing-shell>.brand-header .brand-lockup{grid-area:1/1}.landing-shell>.brand-header .home-theme-toggle{grid-area:1/2}.landing-shell>.brand-header .sc-language-button{grid-area:1/3}.landing-shell>.brand-header .home-header-nav{grid-area:2/1/3/4;justify-self:end}.landing-shell>.brand-header .home-header-nav a:last-child{min-height:32px}}
 </style><link rel="stylesheet" href="assets/marketing-wide-v43.css?v=1"><script defer src="assets/marketing-v5.js?v=3"></script>
-  <script defer src="assets/home-promo-v6.js?v=1"></script><link rel="stylesheet" href="assets/marketing-v5.css?v=7">
+  <script defer src="assets/home-promo-v6.js?v=1"></script><link rel="stylesheet" href="assets/marketing-v5.css?v=8">
   <link rel="stylesheet" href="assets/home-promo-v6.css?v=1"></head>
 <body>
   <div class="ambient" aria-hidden="true"></div>
@@ -152,18 +152,40 @@ for(const el of nodes){if(el.getBoundingClientRect().top<innerHeight)continue;el
 </section>
 <section id="brand-hero" class="v5-hero v5-wrap" aria-label="Featured design tools">
   <article class="v5-product-card" aria-labelledby="v5-title">
-    <img class="v5-product-image" src="assets/v5/hero-barcodezy-approved.webp" alt="Kraft packaging boxes with rolls of barcode labels" width="2048" height="1152" fetchpriority="high" decoding="async">
+    <a class="v5-product-image-link v5-product-image-barcode" href="#production-workspace" aria-label="Start Creating — SC Barcodezy">
+      <img class="v5-product-image" src="assets/v5/hero-barcodezy-approved.webp" alt="Kraft packaging boxes with rolls of barcode labels" width="2048" height="1152" fetchpriority="high" decoding="async">
+      <span class="v5-product-overlay" aria-hidden="true">
+        <strong>SC Barcodezy</strong>
+        <span class="v5-product-overlay-cta">Start Creating <span>→</span></span>
+      </span>
+    </a>
     <div class="v5-product-card-body">
-      <h1 id="v5-title">SC Barcodezy</h1>
-      <p>Packaging &amp; Barcode Studio</p>
+      <div class="v5-product-meta">
+        <div class="v5-product-name">
+          <h1 id="v5-title">SC Barcodezy</h1>
+          <p>Packaging &amp; Barcode Studio</p>
+        </div>
+        <p class="v5-product-description">สร้างบาร์โค้ด แก้ไขฉลาก ออกแบบกล่อง และจัดแผ่นสติกเกอร์ พร้อมเตรียมไฟล์สำหรับงานผลิตจริง</p>
+      </div>
       <a class="v5-btn v5-hero-cta v5-barcode-cta" href="#production-workspace">Start Creating <span aria-hidden="true">→</span></a>
     </div>
   </article>
   <article class="v5-product-card" aria-labelledby="v5-custom-title">
-    <img class="v5-product-image" src="assets/v5/hero-sccustom-approved.webp" alt="Three SC Custom branded pens beside a notebook" width="2048" height="1152" fetchpriority="high" decoding="async">
+    <a class="v5-product-image-link v5-product-image-custom" href="https://somchais1113-ui.github.io/Sccustom/" target="_blank" rel="noopener noreferrer" aria-label="Start Customizing — SC Custom">
+      <img class="v5-product-image" src="assets/v5/hero-sccustom-approved.webp" alt="Three SC Custom branded pens beside a notebook" width="2048" height="1152" fetchpriority="high" decoding="async">
+      <span class="v5-product-overlay" aria-hidden="true">
+        <strong>SC Custom</strong>
+        <span class="v5-product-overlay-cta">Start Customizing <span>↗</span></span>
+      </span>
+    </a>
     <div class="v5-product-card-body">
-      <h2 id="v5-custom-title">SC Custom</h2>
-      <p>Smart Artwork Studio</p>
+      <div class="v5-product-meta">
+        <div class="v5-product-name">
+          <h2 id="v5-custom-title">SC Custom</h2>
+          <p>Smart Artwork Studio</p>
+        </div>
+        <p class="v5-product-description">เลือกรุ่นและสีสินค้า วางโลโก้ ดูตัวอย่าง และจัดเตรียม Artwork สำหรับงานสกรีนและงานผลิต</p>
+      </div>
       <a class="v5-btn v5-hero-cta v5-custom-cta" href="https://somchais1113-ui.github.io/Sccustom/" target="_blank" rel="noopener noreferrer">Start Customizing <span aria-hidden="true">↗</span></a>
     </div>
   </article>
