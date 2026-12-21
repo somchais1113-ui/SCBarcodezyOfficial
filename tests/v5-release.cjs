@@ -10,6 +10,9 @@ assert.ok(home.includes('href="https://somchais1113-ui.github.io/Sccustom/" targ
 assert.ok(home.includes('href="#production-workspace">Start Creating'));
 assert.ok(home.includes('Start Customizing'));
 assert.equal((home.match(/class="v5-product-card"/g)||[]).length,2);
+assert.equal((home.match(/class="v5-product-image-link /g)||[]).length,2);
+assert.equal((home.match(/class="v5-product-description"/g)||[]).length,2);
+assert.ok(css.includes('rgba(12,23,39,.46)')&&css.includes('(hover:hover) and (pointer:fine)'));
 assert.ok(home.includes('assets/v5/hero-barcodezy-approved.webp')&&home.includes('assets/v5/hero-sccustom-approved.webp'));
 assert.ok(!home.includes('role="tabpanel"')&&!home.includes('class="v5-hero-auto"'));
 assert.ok(about.includes('v5-about-collage'));assert.ok(css.includes('max-width:1320px'));
