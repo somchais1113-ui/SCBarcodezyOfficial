@@ -6,7 +6,7 @@ const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion
 const checkEditorialSurface=async()=>{assert.equal(await page.locator('.v5-main>section.v5-wrap').evaluateAll(els=>els.filter(el=>getComputedStyle(el).backgroundColor!=='rgba(0, 0, 0, 0)').length),0,'editorial sections must not inherit white card surfaces');};
 const loadImages=async()=>{await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(x=>{x.loading='eager';return x.decode().catch(()=>{})}))});assert.equal(await page.locator('img').evaluateAll(imgs=>imgs.filter(x=>!x.naturalWidth).length),0,'broken page images');};
 const checkQuickLaunchCTA=async()=>{const buttons=page.locator('.v5-tool-actions .v5-btn');assert.equal(await buttons.count(),5);assert.ok(await buttons.evaluateAll(es=>es.every(e=>{const s=getComputedStyle(e);return s.backgroundColor==='rgb(255, 105, 0)'&&s.color==='rgb(255, 255, 255)'&&parseFloat(s.fontSize)>=(innerWidth<=790?14:16)&&parseInt(s.fontWeight)>=700&&e.getBoundingClientRect().height>=44})), 'All five Quick Launch CTAs must match in both themes');};
-await page.goto(base,{waitUntil:'load'});await page.locator('#sc-language-button').waitFor();assert.equal(await page.locator('.v5-assist-copy strong').textContent(),'ให้เราช่วยเรื่องงานพิมพ์ไหม?');assert.equal(await page.locator('.v5-assist-copy p').textContent(),'สอบถามเรื่องสเปก ราคา หรือการสั่งงานกับทีม SCWork');
+await page.goto(base,{waitUntil:'load'});await page.locator('#sc-language-button').waitFor();assert.equal(await page.locator('.v5-assist-copy strong').textContent(),'ให้เราช่วยเรื่องงานพิมพ์ไหม?');assert.equal(await page.locator('.v5-assist-copy p').textContent(),'สอบถามเรื่องสเปก ราคา หรือการสั่งงานกับทีม');
 assert.equal(await page.locator('.v5-tool').count(),4);
 const customCTA=page.locator('#brand-hero .v5-custom-cta'),barcodeCTA=page.locator('#brand-hero .v5-barcode-cta');
 assert.equal(await customCTA.getAttribute('href'),'https://somchais1113-ui.github.io/Sccustom/');
@@ -48,36 +48,22 @@ assert.ok(await page.locator('#brand-hero .v5-product-image').evaluateAll(es=>es
 await page.locator('#brand-hero .v5-product-image-link').first().hover();
 assert.equal(await page.locator('#brand-hero .v5-product-image').first().evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
 await page.mouse.move(0,0);
-const checkRoam=async(w)=>{
-  await page.setViewportSize({width:w,height:900});
-  const roam=await page.locator('.v5-assist-character').evaluate(el=>{
-    const a=el.getAnimations().find(x=>x.animationName==='v5-assist-roam');if(!a)return null;
-    const copy=el.parentElement.querySelector('.v5-assist-copy'),cta=el.parentElement.querySelector('.v5-assist-cta');
-    const c=copy.getBoundingClientRect().left,t=cta.getBoundingClientRect().left,edge=document.querySelector('.v5-brand-label').getBoundingClientRect().left;
-    a.pause();a.currentTime=0;const start=el.getBoundingClientRect();a.currentTime=7000;const left=el.getBoundingClientRect();
-    a.currentTime=14500;const end=el.getBoundingClientRect();
-    const copySteady=Math.abs(c-copy.getBoundingClientRect().left)<1&&Math.abs(t-cta.getBoundingClientRect().left)<1;
-    const samples=[];for(let time=0;time<=18000;time+=250){a.currentTime=time;samples.push(el.getBoundingClientRect().left)}
-    a.currentTime=7000;
-    return {start:start.left,left:left.left,end:end.left,edge,copySteady,neverCross:left.right<=start.right+1&&start.right<=c,rangeSafe:samples.every(x=>x>=left.left-1&&x<=start.left+1)};
-  });
-  assert.ok(roam&&roam.left>=0&&Math.abs(roam.left-(roam.edge-8))<=3&&roam.start-roam.left<=148.5&&Math.abs(roam.end-roam.start)<1&&roam.copySteady&&roam.neverCross&&roam.rangeSafe,'Mascot must align to the content-side boundary and return safely: '+w+' '+JSON.stringify(roam));
-};
-for(const w of [1920,1280,1100,1440])await checkRoam(w);
-await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:'qa-screenshots/chang-bird-left.png'});
-await page.locator('.v5-assist-character').evaluate(el=>{const a=el.getAnimations().find(x=>x.animationName==='v5-assist-roam');a.play()});
-const mascot=page.locator('.v5-assist-sprite[data-rendered=true] canvas');await mascot.waitFor();
-assert.ok(await mascot.evaluate(async canvas=>{
-  if(canvas.width!==229||canvas.height!==229)return false;
-  const atlas=new Image();atlas.src=new URL('assets/v5/chang-bird-footer-atlas.webp',location.href).href;await atlas.decode();
-  const sample=document.createElement('canvas');sample.width=sample.height=229;
-  const s=sample.getContext('2d'),ctx=canvas.getContext('2d');
-  const hash=c=>{const pixels=c.getImageData(0,0,229,229).data;let h=2166136261;for(let j=0;j<pixels.length;j+=4)h=Math.imul(h^(pixels[j]+pixels[j+1]*256+pixels[j+2]*65536+pixels[j+3]*16777216),16777619);return h};
-  const originals=new Set(),observed=new Set();
-  for(let i=0;i<30;i++){s.clearRect(0,0,229,229);s.drawImage(atlas,(i%6)*229,Math.floor(i/6)*229,229,229,0,0,229,229);originals.add(hash(s))}
-  for(let i=0;i<45;i++){await new Promise(requestAnimationFrame);const h=hash(ctx);if(!originals.has(h))return false;observed.add(h)}
-  return observed.size>=5;
-}),'Mascot must show changing original poses with no blended double silhouette');
+const readStatic=async(tab)=>tab.locator('.v5-assist-character').evaluate(el=>{
+  const sprite=el.querySelector('.v5-assist-sprite'),copy=el.parentElement.querySelector('.v5-assist-copy'),cta=el.parentElement.querySelector('.v5-assist-cta'),style=getComputedStyle(sprite),r=el.getBoundingClientRect(),s=sprite.getBoundingClientRect(),c=copy.getBoundingClientRect(),t=cta.getBoundingClientRect();
+  return {left:r.left,top:s.top,copyLeft:c.left,ctaRight:t.right,edge:document.querySelector('.v5-brand-label').getBoundingClientRect().left,pose:style.backgroundPosition,source:style.backgroundImage,anim:el.getAnimations().length+sprite.getAnimations().length,transform:style.transform,overlap:s.right>c.left+.5,canvases:el.querySelectorAll('canvas').length};
+});
+const checkStaticPose=async(tab)=>{const a=await readStatic(tab);assert.equal(a.pose,'80% 75%');assert.ok(a.source.includes('chang-bird-footer-atlas.webp'));assert.equal(a.anim,0);assert.equal(a.transform,'none');assert.equal(a.canvases,0);assert.ok(!a.overlap&&a.left>=0,'One fixed pose must remain to the left of the copy');return a};
+for(const w of [1920,1280,1100,1440]){
+  await page.setViewportSize({width:w,height:900});await page.mouse.move(0,0);
+  const a=await checkStaticPose(page);
+  assert.ok(Math.abs(a.left-(a.edge-8))<=3&&Math.abs(a.copyLeft-(a.left+148))<=2&&Math.abs(a.ctaRight-(w+1040)/2)<=3,'Static dock must match the reference alignment at '+w+' '+JSON.stringify(a));
+  await page.locator('.v5-assist-bar').hover();await page.waitForTimeout(170);
+  assert.deepEqual(await checkStaticPose(page),a,'Hover must not move or change the portrait');
+}
+await page.mouse.move(0,0);await page.evaluate(()=>window.scrollTo(0,0));
+const a=await checkStaticPose(page);await page.waitForTimeout(350);assert.deepEqual(await checkStaticPose(page),a,'Mascot must remain entirely still in normal motion mode');
+await page.locator('.v5-assist-sprite').evaluate(async el=>{const img=new Image(),style=getComputedStyle(el);img.src=style.backgroundImage.match(/url\(["']?(.*?)["']?\)/)[1];await img.decode();if(img.naturalWidth!==1374||img.naturalHeight!==1145)throw Error('Unexpected atlas size')});
+await page.screenshot({path:'qa-screenshots/chang-bird-static.png'});
 await play.click();await page.mouse.move(0,0);await page.evaluate(()=>document.activeElement.blur());await page.waitForFunction(()=>document.querySelector('[data-promo-count]').textContent==='02',null,{timeout:9000});await play.click();assert.equal(await play.getAttribute('aria-label'),'Play banner rotation');await dots.nth(0).click();await page.emulateMedia({reducedMotion:'reduce'});await page.mouse.move(0,0);
 await barcodeCTA.click();assert.equal(new URL(page.url()).hash,'#production-workspace');await page.mouse.move(0,0);await page.evaluate(()=>window.scrollTo(0,0));
 // V5.0.1: the original four motion previews must be visible without hover.
@@ -96,15 +82,11 @@ await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...d
 assert.equal(await page.locator('img').evaluateAll(imgs=>imgs.filter(x=>!x.naturalWidth).length),0,'broken homepage images');
 for(const [w,h] of [[1440,900],[1024,768],[430,932],[360,800]]){await page.setViewportSize({width:w,height:h});await page.mouse.move(0,0);await checkQuickLaunchCTA();await checkHero();await checkProductMeta();await checkPromo();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow '+w);await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:'qa-screenshots/home-'+w+'.png',fullPage:true});if(w===1440||w===430)await page.screenshot({path:'qa-screenshots/home-first-screen-'+w+'.png'});}
 await page.setViewportSize({width:1440,height:900});await page.locator('.home-theme-toggle').click();assert.equal(await page.locator('html').getAttribute('data-home-theme'),'dark');await page.mouse.move(0,0);await checkEditorialSurface();await checkBackground(true);await checkQuickLaunchCTA();await checkHero();await checkProductMeta();await checkPromo();await page.screenshot({path:'qa-screenshots/home-dark.png',fullPage:true});
-await page.locator('#sc-language-button').click();await page.locator('[data-lang=en]').click();assert.equal(await page.locator('html').getAttribute('lang'),'en');assert.ok((await page.locator('#production-workspace').textContent()).includes('Four tools in one suite, ready to start.'));assert.equal(await page.locator('.v5-assist-copy strong').textContent(),'Need help with your print job?');assert.equal(await page.locator('.v5-assist-copy p').textContent(),'Ask SCWork about specifications, pricing, or ordering.');assert.equal(await page.locator('.v5-assist-cta span').first().textContent(),'Get help');assert.deepEqual(await page.locator('#brand-hero .v5-product-description').allTextContents(),["Create barcodes, edit labels, design cartons and arrange sticker sheets for production-ready files.","Choose product models and colors, place your logo, preview the design and prepare artwork for screen printing and production."]);await page.goto(base+'about.html');assert.equal(await page.locator('html').getAttribute('data-home-theme'),'dark');assert.equal(await page.locator('html').getAttribute('lang'),'en');await loadImages();await checkEditorialSurface();await page.screenshot({path:'qa-screenshots/about-dark.png',fullPage:true});
+await page.locator('#sc-language-button').click();await page.locator('[data-lang=en]').click();assert.equal(await page.locator('html').getAttribute('lang'),'en');assert.ok((await page.locator('#production-workspace').textContent()).includes('Four tools in one suite, ready to start.'));assert.equal(await page.locator('.v5-assist-copy strong').textContent(),'Need help with your print job?');assert.equal(await page.locator('.v5-assist-copy p').textContent(),'Ask our team about specifications, pricing, or ordering.');assert.equal(await page.locator('.v5-assist-cta span').first().textContent(),'Get help');assert.deepEqual(await page.locator('#brand-hero .v5-product-description').allTextContents(),["Create barcodes, edit labels, design cartons and arrange sticker sheets for production-ready files.","Choose product models and colors, place your logo, preview the design and prepare artwork for screen printing and production."]);await page.goto(base+'about.html');assert.equal(await page.locator('html').getAttribute('data-home-theme'),'dark');assert.equal(await page.locator('html').getAttribute('lang'),'en');await loadImages();await checkEditorialSurface();await page.screenshot({path:'qa-screenshots/about-dark.png',fullPage:true});
 for(const [p,sel] of [['barcode.html','#label-container'],['barcode.html?mode=batch','#batchModeBtn'],['studio.html','#imageFile'],['carton.html','#sheet'],['sticker.html','#sheet']]){await page.goto(base+p,{waitUntil:'load'});assert.equal(await page.locator(sel).count(),1,p);await page.screenshot({path:'qa-screenshots/'+p.replace(/[^a-z0-9]/gi,'-')+'.png'});console.log('Browser entry OK: '+p)}
 const touch=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});await touch.goto(base,{waitUntil:'load'});await touch.emulateMedia({reducedMotion:'no-preference'});
-assert.equal(await touch.locator('.v5-assist-character').evaluate(el=>getComputedStyle(el).animationName),'none');
-const mobileMascot=touch.locator('.v5-assist-sprite[data-rendered=true] canvas');await mobileMascot.waitFor();const mobilePose=await mobileMascot.evaluate(c=>c.toDataURL());
-await touch.waitForFunction(prev=>document.querySelector('.v5-assist-sprite canvas').toDataURL()!==prev,mobilePose,{timeout:2000});
-await touch.emulateMedia({reducedMotion:'reduce'});
-await touch.waitForTimeout(80);
-const still=await mobileMascot.evaluate(c=>c.toDataURL());await touch.waitForTimeout(200);assert.equal(await mobileMascot.evaluate(c=>c.toDataURL()),still,'Reduced motion must freeze mascot at a stable pose');
+const mobileStill=await checkStaticPose(touch);await touch.waitForTimeout(350);assert.deepEqual(await checkStaticPose(touch),mobileStill);
+await touch.emulateMedia({reducedMotion:'reduce'});assert.deepEqual(await checkStaticPose(touch),mobileStill);
 const touchLink=touch.locator('#brand-hero .v5-product-image-link').first();assert.equal(await touchLink.locator('.v5-product-overlay').evaluate(el=>getComputedStyle(el).opacity),'0');await touchLink.tap();assert.equal(new URL(touch.url()).hash,'#production-workspace');await touch.close();
 assert.deepEqual(errors,[]);console.log('V5 browser layout, theme, locale and all tool entry checks passed.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1027,3 +1027,6 @@ Object.assign(window.SC_LOCALES.en, {"สร้างบาร์โค้ด �
 
 // V5.0.11 — match the SCWork public help dock's Thai and English wording.
 Object.assign(window.SC_LOCALES.en,{"ให้เราช่วยเรื่องงานพิมพ์ไหม?":"Need help with your print job?","สอบถามเรื่องสเปก ราคา หรือการสั่งงานกับทีม SCWork":"Ask SCWork about specifications, pricing, or ordering.","ดูวิธีติดต่อ":"Get help"});
+
+// V5.0.12 — support copy from the approved static footer layout.
+Object.assign(window.SC_LOCALES.en,{"สอบถามเรื่องสเปก ราคา หรือการสั่งงานกับทีม":"Ask our team about specifications, pricing, or ordering."});
