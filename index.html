@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="assets/home-light-hero.css?v=1">
   <link rel="stylesheet" href="assets/home-continuity.css?v=1">
   <link rel="stylesheet" href="assets/home-glass-header.css?v=1">
-<link rel="stylesheet" href="assets/sc-language.css?v=1"><script defer src="assets/sc-locales.js?v=4"></script><script defer src="assets/sc-language.js?v=1"></script>
+<link rel="stylesheet" href="assets/sc-language.css?v=1"><script defer src="assets/sc-locales.js?v=5"></script><script defer src="assets/sc-language.js?v=1"></script>
 <style>
 
 /* Homepage experience: responsive glass nav, continuous theme and progressive motion. */
@@ -97,11 +97,60 @@ for(const el of nodes){if(el.getBoundingClientRect().top<innerHeight)continue;el
 @media(max-width:900px){:root{--home-header-height:60px}.landing-shell>.brand-header .frame{width:calc(100% - 28px);height:60px;gap:8px}.landing-shell>.brand-header .home-header-nav a:last-child{font-size:12px;padding:5px 7px}.landing-shell>.brand-header .brand-lockup{gap:6px}}
 @media(max-width:420px){.landing-shell>.brand-header .brand-name{font-size:16px}.landing-shell>.brand-header .brand-symbol{width:30px;height:30px}.landing-shell>.brand-header .frame{width:calc(100% - 20px);gap:6px}.landing-shell>.brand-header .home-theme-toggle{width:32px;height:32px}.landing-shell>.brand-header .sc-language-button{padding:5px 6px;min-height:32px}.landing-shell>.brand-header .home-header-nav a:last-child{padding-inline:4px}}
 @media(max-width:360px){:root{--home-header-height:92px}.landing-shell>.brand-header .frame{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:48px 36px;height:92px;gap:0 6px}.landing-shell>.brand-header .brand-lockup{grid-area:1/1}.landing-shell>.brand-header .home-theme-toggle{grid-area:1/2}.landing-shell>.brand-header .sc-language-button{grid-area:1/3}.landing-shell>.brand-header .home-header-nav{grid-area:2/1/3/4;justify-self:end}.landing-shell>.brand-header .home-header-nav a:last-child{min-height:32px}}
-</style><link rel="stylesheet" href="assets/marketing-wide-v43.css?v=1"><script defer src="assets/marketing-v5.js?v=3"></script><link rel="stylesheet" href="assets/marketing-v5.css?v=7"></head>
+</style><link rel="stylesheet" href="assets/marketing-wide-v43.css?v=1"><script defer src="assets/marketing-v5.js?v=3"></script>
+  <script defer src="assets/home-promo-v6.js?v=1"></script><link rel="stylesheet" href="assets/marketing-v5.css?v=7">
+  <link rel="stylesheet" href="assets/home-promo-v6.css?v=1"></head>
 <body>
   <div class="ambient" aria-hidden="true"></div>
   <div class="landing-shell"><header class="brand-header"><div class="frame"><a class="brand-lockup" href="index.html" aria-label="SC Barcodezy Home"><img class="brand-symbol" src="assets/favicon.svg" width="42" height="42" alt=""><span class="brand-name">SC Barcodezy<span class="brand-dot">.</span></span></a><nav class="home-header-nav" aria-label="Main navigation"><a href="about.html">About Us</a></nav><button class="home-theme-toggle" type="button" aria-label="โหมดมืด" aria-pressed="false" title="โหมดมืด"><svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.7 8.7 0 1 0 10.7 10.7Z"/></svg><svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><span class="brand-suite">DESIGN &amp; PRODUCTION SUITE</span></div></header>
-  <main class="frame v5-main"><section id="brand-hero" class="v5-hero v5-wrap" aria-label="Featured design tools">
+  <main class="frame v5-main"><section id="production-banner" class="v5-wrap v5-promo" aria-label="Featured production tools" aria-roledescription="carousel">
+  <div class="v5-promo-stage">
+    <article class="v5-promo-slide v5-promo-slide-1" data-promo-slide aria-roledescription="slide" aria-label="1 of 4">
+      <img class="v5-promo-photo" src="assets/v5/promo-barcode.webp" width="2048" height="1152" alt="Barcode sheets and rolls of printed labels" decoding="async" fetchpriority="high">
+      <div class="v5-promo-copy">
+        <p class="v5-promo-kicker">Barcode &amp; Label Studio</p>
+        <h2>Precision in Every Barcode.</h2>
+        <p class="v5-promo-description">สร้างบาร์โค้ดและฉลาก พร้อมตรวจความถูกต้องก่อนผลิต</p>
+        <a class="v5-btn v5-promo-cta" href="barcode.html">Start Creating<span aria-hidden="true">→</span></a>
+      </div>
+    </article>
+    <article class="v5-promo-slide v5-promo-slide-2" data-promo-slide aria-roledescription="slide" aria-label="2 of 4" hidden>
+      <img class="v5-promo-photo" src="assets/v5/promo-carton.webp" width="2048" height="1152" alt="Kraft carton dieline and assembled packaging" decoding="async">
+      <div class="v5-promo-copy">
+        <p class="v5-promo-kicker">Carton Studio</p>
+        <h2>From Structure to Production.</h2>
+        <p class="v5-promo-description">ออกแบบแบบคลี่กล่องและจัดวาง Artwork ตามขนาดจริง</p>
+        <a class="v5-btn v5-promo-cta" href="carton.html">Open Carton Studio<span aria-hidden="true">→</span></a>
+      </div>
+    </article>
+    <article class="v5-promo-slide v5-promo-slide-3" data-promo-slide aria-roledescription="slide" aria-label="3 of 4" hidden>
+      <img class="v5-promo-photo" src="assets/v5/promo-custom.webp" width="2048" height="1152" alt="Branded promotional products and custom pens" decoding="async">
+      <div class="v5-promo-copy">
+        <p class="v5-promo-kicker">SC Custom</p>
+        <h2>Make It Your Brand.</h2>
+        <p class="v5-promo-description">เลือกรุ่นปากกา วางโลโก้ และเตรียม Artwork</p>
+        <a class="v5-btn v5-promo-cta v5-promo-custom" href="https://somchais1113-ui.github.io/Sccustom/" target="_blank" rel="noopener noreferrer">Start Customizing<span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+    <article class="v5-promo-slide v5-promo-slide-4" data-promo-slide aria-roledescription="slide" aria-label="4 of 4" hidden>
+      <img class="v5-promo-photo" src="assets/v5/promo-workflow.webp" width="2048" height="1152" alt="Packaging design workspace with a laptop, dieline and barcode labels" decoding="async">
+      <div class="v5-promo-copy">
+        <p class="v5-promo-kicker">Packaging Production Suite</p>
+        <h2>Designed for Production.</h2>
+        <p class="v5-promo-description">เครื่องมือสำหรับบาร์โค้ด ฉลาก กล่อง และสติกเกอร์</p>
+        <a class="v5-btn v5-promo-cta" href="#production-workspace">Explore Tools<span aria-hidden="true">→</span></a>
+      </div>
+    </article>
+    <div class="v5-promo-controls" hidden>
+      <span class="v5-promo-count" aria-live="off"><b data-promo-count>01</b><span> / 04</span></span>
+      <button type="button" data-promo-prev aria-label="Previous banner" title="Previous banner"><span aria-hidden="true">‹</span></button>
+      <button type="button" data-promo-play aria-label="Pause banner rotation" title="Pause banner rotation"><span aria-hidden="true">Ⅱ</span></button>
+      <button type="button" data-promo-next aria-label="Next banner" title="Next banner"><span aria-hidden="true">›</span></button>
+      <div class="v5-promo-dots" aria-label="Choose banner"><button type="button" data-promo-dot="0" aria-label="Banner 1" aria-current="true"></button><button type="button" data-promo-dot="1" aria-label="Banner 2"></button><button type="button" data-promo-dot="2" aria-label="Banner 3"></button><button type="button" data-promo-dot="3" aria-label="Banner 4"></button></div>
+    </div>
+  </div>
+</section>
+<section id="brand-hero" class="v5-hero v5-wrap" aria-label="Featured design tools">
   <article class="v5-product-card" aria-labelledby="v5-title">
     <img class="v5-product-image" src="assets/v5/hero-barcodezy-approved.webp" alt="Kraft packaging boxes with rolls of barcode labels" width="2048" height="1152" fetchpriority="high" decoding="async">
     <div class="v5-product-card-body">
@@ -141,6 +190,13 @@ for(const el of nodes){if(el.getBoundingClientRect().top<innerHeight)continue;el
     </div>
     <div class="footer-bottom"><span>Create and Develop by Somchai Somphiw-SCworks</span><a href="#brand-hero" aria-label="กลับด้านบน">↑ กลับด้านบน</a></div>
   </div></footer>
+  <aside class="v5-assist-bar" aria-label="Chang-Bird help">
+    <div class="v5-assist-inner">
+      <div class="v5-assist-character" aria-hidden="true"><span class="v5-assist-sprite"></span></div>
+      <div class="v5-assist-copy"><strong>ให้ Chang•Bird ช่วยคุณไหม?</strong><p>เริ่มต้นใช้งานเครื่องมือออกแบบและเตรียมไฟล์ผลิต</p></div>
+      <a class="v5-assist-cta" href="#production-workspace">เริ่มต้นใช้งาน <span aria-hidden="true">→</span></a>
+    </div>
+  </aside>
   </div>
 </body>
 </html>
