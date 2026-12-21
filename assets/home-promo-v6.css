@@ -125,8 +125,43 @@ html[data-home-theme=dark] .v5-assist-copy p{color:#c4d3e5}
   76%,100%{transform:translateX(0)}
 }
 /* The original CSS sprite remains as the no-script/load-error fallback. */
-.v5-assist-sprite[data-blended=true]{animation:none!important;background-image:none}
+.v5-assist-sprite[data-rendered=true]{animation:none!important;background-image:none}
 .v5-assist-sprite canvas{display:block;width:100%;height:100%;pointer-events:none}
 @media(prefers-reduced-motion:reduce){
   .v5-assist-character{animation:none!important;transform:none!important;will-change:auto}
 }
+
+/* V5.0.11 — SCWork typography and enlarged Chang•Bird portrait.
+   Only the help dock receives this font and spacing treatment. */
+.landing-shell:has(.v5-assist-bar){padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+html:has(.v5-assist-bar){scroll-padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+.v5-assist-bar{font-family:"Noto Sans Thai","Be Vietnam Pro",system-ui,sans-serif;color:#092954;border-color:#b8d4ef;background:linear-gradient(104deg,#e8f4ff 0%,#d7eafc 63%,#cbe3fb 100%)}
+html[lang=en] .v5-assist-bar{font-family:"Be Vietnam Pro","Noto Sans Thai",system-ui,sans-serif}
+.v5-assist-inner{min-height:78px;grid-template-columns:136px minmax(0,1fr) auto;gap:12px}
+.v5-assist-character{width:136px;height:78px}
+.v5-assist-sprite{width:136px;height:136px;bottom:-26px;left:0;animation-duration:2.7s}
+.v5-assist-copy{padding-block:7px;display:grid;gap:3px;overflow-wrap:anywhere}
+.v5-assist-copy strong{font-size:clamp(19px,1.85vw,26px);font-weight:800;line-height:1.24;letter-spacing:0}
+.v5-assist-copy p{font-size:clamp(13px,1.12vw,16px);font-weight:400;line-height:1.45;color:#385979;margin:0;letter-spacing:0}
+.v5-assist-cta{font-family:inherit;font-weight:800;min-height:46px;font-size:clamp(14px,1.25vw,17px);white-space:nowrap;padding-inline:clamp(14px,2vw,24px)}
+html[data-home-theme=dark] .v5-assist-bar{color:#f1f6fc;background:linear-gradient(100deg,#263950,#1c2d43);border-color:#465a72}
+html[data-home-theme=dark] .v5-assist-copy p{color:#c4d3e5}
+@media(max-width:790px){
+  .landing-shell:has(.v5-assist-bar){padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
+  html:has(.v5-assist-bar){scroll-padding-bottom:calc(118px + env(safe-area-inset-bottom,0px))}
+  .v5-assist-inner{grid-template-columns:64px minmax(0,1fr) auto;gap:8px;min-height:83px}
+  .v5-assist-character{width:64px;height:83px}
+  .v5-assist-sprite{width:74px;height:74px;left:-3px;bottom:3px}
+  .v5-assist-copy{gap:3px;padding-block:7px}
+  .v5-assist-copy strong{font-size:clamp(14px,3.8vw,18px);line-height:1.3}
+  .v5-assist-copy p{font-size:clamp(10px,2.9vw,12px);line-height:1.35}
+  .v5-assist-cta{font-size:12px;padding-inline:9px;min-height:44px}
+}
+@media(max-width:370px){
+  .v5-assist-inner{grid-template-columns:49px minmax(0,1fr) auto;gap:6px}
+  .v5-assist-character{width:49px}
+  .v5-assist-sprite{width:60px;height:60px;left:-3px;bottom:7px}
+  .v5-assist-copy strong{font-size:13px}
+  .v5-assist-cta{font-size:11px;padding-inline:7px}
+}
+@media print{.v5-assist-bar{display:none!important}}

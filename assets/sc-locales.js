@@ -1024,3 +1024,6 @@ Object.assign(window.SC_LOCALES.en, {"สร้างบาร์โค้ดแ
 
 // V5.0.8 — homepage product-card descriptions.
 Object.assign(window.SC_LOCALES.en, {"สร้างบาร์โค้ด แก้ไขฉลาก ออกแบบกล่อง และจัดแผ่นสติกเกอร์ พร้อมเตรียมไฟล์สำหรับงานผลิตจริง":"Create barcodes, edit labels, design cartons and arrange sticker sheets for production-ready files.","เลือกรุ่นและสีสินค้า วางโลโก้ ดูตัวอย่าง และจัดเตรียม Artwork สำหรับงานสกรีนและงานผลิต":"Choose product models and colors, place your logo, preview the design and prepare artwork for screen printing and production."});
+
+// V5.0.11 — match the SCWork public help dock's Thai and English wording.
+Object.assign(window.SC_LOCALES.en,{"ให้เราช่วยเรื่องงานพิมพ์ไหม?":"Need help with your print job?","สอบถามเรื่องสเปก ราคา หรือการสั่งงานกับทีม SCWork":"Ask SCWork about specifications, pricing, or ordering.","ดูวิธีติดต่อ":"Get help"});
