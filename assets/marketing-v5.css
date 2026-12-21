@@ -69,3 +69,28 @@ html[data-home-theme=dark] .v5-main .v5-btn{color:#142033}.v5-main .v5-outline,h
 .v5-main .v5-tool-actions .v5-btn,html[data-home-theme=dark] .v5-main .v5-tool-actions .v5-btn{background:var(--quick-launch-orange);border-color:var(--quick-launch-orange);color:#fff;font-size:16px;font-weight:700;line-height:1.35;gap:5px;padding-inline:8px;min-width:0;white-space:normal}
 .v5-main .v5-tool-actions .v5-btn:hover,html[data-home-theme=dark] .v5-main .v5-tool-actions .v5-btn:hover{background:#d94e00;border-color:#d94e00;color:#fff}
 @media(max-width:790px){.v5-main .v5-tool-actions .v5-btn,html[data-home-theme=dark] .v5-main .v5-tool-actions .v5-btn{font-size:14px}}
+
+/* V5.0.3 — SCCUSTOM feature banner only. Other homepage sections retain V5.0.2. */
+#brand-hero .v5-custom-cta,html[data-home-theme=dark] #brand-hero .v5-custom-cta{background:#ff6900;border-color:#ff6900;color:#fff;font-size:16px;font-weight:700;min-height:44px}
+#brand-hero .v5-custom-cta:hover,html[data-home-theme=dark] #brand-hero .v5-custom-cta:hover{background:#d94e00;border-color:#d94e00;color:#fff}
+#brand-hero .v5-custom-board{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);gap:clamp(5px,1vw,12px);width:100%;aspect-ratio:2.05;max-height:340px;padding:clamp(12px,1.6vw,24px);border:1px solid #ffffffc2;border-radius:clamp(15px,1.7vw,25px);background:radial-gradient(ellipse at 85% 20%,#dbe9fb,transparent 62%),linear-gradient(135deg,#fff,#eff4fa);box-shadow:0 12px 35px #173b6417,inset 0 1px #fff;overflow:hidden;isolation:isolate}
+#brand-hero .v5-custom-board-header{display:flex;align-items:center;gap:10px;min-width:0;color:#142033}
+#brand-hero .v5-custom-board-header img{width:clamp(28px,3vw,43px);height:auto;flex:none}
+#brand-hero .v5-custom-board-header strong,#brand-hero .v5-custom-board-header small{display:block;line-height:1.25}
+#brand-hero .v5-custom-board-header strong{font-size:clamp(12px,1.1vw,16px);letter-spacing:.04em}
+#brand-hero .v5-custom-board-header small{font-size:clamp(9px,.85vw,12px);color:#51647b}
+#brand-hero .v5-custom-swatches{display:flex;gap:5px;margin-left:auto}
+#brand-hero .v5-custom-swatches i{width:clamp(10px,1.3vw,17px);aspect-ratio:1;border-radius:50%;background:#ed86c2;border:1px solid #0001}
+#brand-hero .v5-custom-swatches i:nth-child(2){background:#70c8dc}
+#brand-hero .v5-custom-swatches i:nth-child(3){background:#54bfb9}
+#brand-hero .v5-custom-pens{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));align-items:center;justify-items:center;min-height:0;gap:3px}
+#brand-hero .v5-custom-pen{position:relative;height:86%;width:auto;aspect-ratio:1300/203;max-width:83%;min-height:0;filter:drop-shadow(0 4px 3px #23375222)}
+#brand-hero .v5-custom-pen-main{height:100%;max-width:96%}
+#brand-hero .v5-custom-pen img{display:block;width:100%;height:100%;max-height:none;object-fit:contain}
+#brand-hero .v5-custom-pen span{position:absolute;top:50%;left:51%;transform:translate(-50%,-50%);white-space:nowrap;font-size:clamp(5px,.72vw,10px);font-weight:800;letter-spacing:.04em;color:#2f4256;line-height:1}
+#brand-hero .v5-custom-pen-main span{color:#ba242c;border:1px dashed #bc242c80;border-radius:2px;padding:2px 4px}
+#brand-hero .v5-custom-art img{mask-image:none;-webkit-mask-image:none;border-radius:0}
+html[data-home-theme=dark] #brand-hero .v5-custom-board{background:radial-gradient(ellipse at 85% 20%,#33485e,transparent 72%),linear-gradient(135deg,#293d56,#213145);border-color:#4e6075;box-shadow:0 10px 30px #0003}
+html[data-home-theme=dark] #brand-hero .v5-custom-board-header{color:#eef3fb}
+html[data-home-theme=dark] #brand-hero .v5-custom-board-header small{color:#b9c6d8}
+@media(max-width:790px){#brand-hero .v5-custom-board{aspect-ratio:2.55;max-height:145px;padding:8px 12px;gap:2px}#brand-hero .v5-custom-board-header{gap:6px}#brand-hero .v5-custom-board-header img{width:24px;max-height:none}#brand-hero .v5-custom-pens{gap:1px}#brand-hero .v5-custom-pen{max-width:68%}#brand-hero .v5-custom-pen-main{max-width:76%}#brand-hero .v5-custom-pen span{font-size:5px}#brand-hero .v5-custom-pen-main span{padding:1px 2px}#brand-hero .v5-custom-cta{font-size:14px}}

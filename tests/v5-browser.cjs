@@ -8,6 +8,11 @@ const loadImages=async()=>{await page.evaluate(async()=>{await document.fonts.re
 const checkQuickLaunchCTA=async()=>{const buttons=page.locator('.v5-tool-actions .v5-btn');assert.equal(await buttons.count(),5);assert.ok(await buttons.evaluateAll(es=>es.every(e=>{const s=getComputedStyle(e);return s.backgroundColor==='rgb(255, 105, 0)'&&s.color==='rgb(255, 255, 255)'&&parseFloat(s.fontSize)>=(innerWidth<=790?14:16)&&parseInt(s.fontWeight)>=700&&e.getBoundingClientRect().height>=44})), 'All five Quick Launch CTAs must match in both themes');};
 await page.goto(base,{waitUntil:'load'});await page.locator('#sc-language-button').waitFor();
 assert.equal(await page.locator('.v5-tool').count(),4);
+const customCTA=page.locator('#brand-hero .v5-custom-cta');
+assert.equal(await customCTA.getAttribute('href'),'https://somchais1113-ui.github.io/Sccustom/');
+assert.equal(await customCTA.getAttribute('target'),'_blank');
+assert.equal(await page.locator('#brand-hero .v5-outline').getAttribute('href'),'#production-workspace');
+assert.equal(await page.locator('#brand-hero .v5-custom-pen img').count(),3);
 // V5.0.1: the original four motion previews must be visible without hover.
 assert.equal(await page.locator('.v5-tool-media > img').count(),0);
 assert.equal(await page.locator('.v5-tool-media [data-motion]').count(),4);
@@ -24,7 +29,7 @@ await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...d
 assert.equal(await page.locator('img').evaluateAll(imgs=>imgs.filter(x=>!x.naturalWidth).length),0,'broken homepage images');
 for(const [w,h] of [[1440,900],[1024,768],[430,932],[360,800]]){await page.setViewportSize({width:w,height:h});await page.mouse.move(0,0);await checkQuickLaunchCTA();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow '+w);await page.screenshot({path:'qa-screenshots/home-'+w+'.png',fullPage:true});}
 await page.setViewportSize({width:1440,height:900});await page.locator('.home-theme-toggle').click();assert.equal(await page.locator('html').getAttribute('data-home-theme'),'dark');await checkEditorialSurface();await checkQuickLaunchCTA();await page.screenshot({path:'qa-screenshots/home-dark.png',fullPage:true});
-await page.locator('#sc-language-button').click();await page.locator('[data-lang=en]').click();assert.equal(await page.locator('html').getAttribute('lang'),'en');await page.goto(base+'about.html');assert.equal(await page.locator('html').getAttribute('data-home-theme'),'dark');assert.equal(await page.locator('html').getAttribute('lang'),'en');await loadImages();await checkEditorialSurface();await page.screenshot({path:'qa-screenshots/about-dark.png',fullPage:true});
+await page.locator('#sc-language-button').click();await page.locator('[data-lang=en]').click();assert.equal(await page.locator('html').getAttribute('lang'),'en');assert.equal(await page.locator('.v5-custom-description').textContent(),"Choose pen models and colors, place logos, customize artwork and prepare files for screen printing and production.");await page.goto(base+'about.html');assert.equal(await page.locator('html').getAttribute('data-home-theme'),'dark');assert.equal(await page.locator('html').getAttribute('lang'),'en');await loadImages();await checkEditorialSurface();await page.screenshot({path:'qa-screenshots/about-dark.png',fullPage:true});
 for(const [p,sel] of [['barcode.html','#label-container'],['barcode.html?mode=batch','#batchModeBtn'],['studio.html','#imageFile'],['carton.html','#sheet'],['sticker.html','#sheet']]){await page.goto(base+p,{waitUntil:'load'});assert.equal(await page.locator(sel).count(),1,p);await page.screenshot({path:'qa-screenshots/'+p.replace(/[^a-z0-9]/gi,'-')+'.png'});console.log('Browser entry OK: '+p)}
 assert.deepEqual(errors,[]);console.log('V5 browser layout, theme, locale and all tool entry checks passed.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
