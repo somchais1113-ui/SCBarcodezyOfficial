@@ -52,10 +52,11 @@ async function saveDownloads(){for(const d of downloads.splice(0))fs.writeFileSy
  check('30-item paging respects current set',()=>{const b=w.visibleBatch();assert.equal(b.start,30);assert.equal(b.end,60);assert.equal(b.selectedItems.length,30);});
  w.selectBatchItem(64);check('Final batch page contains remainder only',()=>assert.equal(w.visibleBatch().selectedItems.length,5));
  w.setMode('single');w.loadSample();
- const sizes={'2':[48,30],'3':[60,35],'4':[112,60],ean13:[70,20],ean13then:[80,34]};
+ const sizes={'1':[48,30],'2':[48,30],'3':[60,35],'4':[112,60],ean13:[70,20],ean13then:[80,34]};
  for(const [level,[width,height]] of Object.entries(sizes)){
    put('gtinLevel',level);put('ean13ThenEnName','QTM DISPLAY HIGHLIGHTER AURORA GLITTER');put('ean13ThenThName','ชุดตู้ควอนตั้ม ปากกาเน้นข้อความ ออโรร่า กลิตเตอร์');w.update();const data=w.collectData();
    check(`SVG dimensions and preview parity ${level}`,()=>{const svg=w.buildPhysicalSVG(data,true);const doc=new w.DOMParser().parseFromString(svg,'image/svg+xml');assert.equal(doc.documentElement.getAttribute('width'),width+'mm');assert.equal(doc.documentElement.getAttribute('height'),height+'mm');assert.equal(doc.querySelectorAll('text').length,0);assert.deepEqual(Array.from(get('label-container').querySelectorAll('path'),p=>[p.getAttribute('d'),p.getAttribute('transform')]),Array.from(doc.querySelectorAll('path'),p=>[p.getAttribute('d'),p.getAttribute('transform')]));assert(!doc.querySelector('parsererror'));});
+   if(/^[1234]$/.test(level))check(`Right anchor and bounded quantity text ${level}`,()=>{for(const qty of ['6','120','1,200','99,999']){const doc=new w.DOMParser().parseFromString(w.getEditableSVGSource({...data,qty}),'image/svg+xml');const text=Array.from(doc.querySelectorAll('text')).find(n=>n.textContent.includes(' x '));assert(text);assert.equal(text.getAttribute('text-anchor'),'end');assert.equal(Number(text.getAttribute('x')),w.gtinArtworkGeometry(level).right);assert(Number(text.getAttribute('textLength'))<=Number(text.getAttribute('data-max-width')));}});
    const svg=w.buildPhysicalSVG(data,true);fs.writeFileSync(path.join(out,level+'.svg'),svg);
    const edit=w.getEditableSVGSource(data);fs.writeFileSync(path.join(out,level+'-editable.svg'),edit);
    check(`Editable embeds fonts ${level}`,()=>{assert(edit.includes('@font-face'));assert(edit.includes('<text'));assert(edit.includes(`width="${width}mm"`));});
