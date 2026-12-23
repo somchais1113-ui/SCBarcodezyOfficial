@@ -94,6 +94,7 @@ const snapshots=[];
 async function mockGooglePage(){
  const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
  await context.addInitScript(()=>{window.google={accounts:{oauth2:{initTokenClient:cfg=>({requestAccessToken:()=>cfg.callback({access_token:'qa-token',expires_in:3600})}),hasGrantedAllScopes:()=>true,revoke:()=>{}}}};});
+ await context.route('https://sheets.googleapis.com/**',route=>route.fulfill({status:403,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'authorization'},json:{error:'mock Sheet unavailable'}}));
  await context.route('https://www.googleapis.com/**',async route=>{
   const req=route.request(),url=new URL(req.url()),headers={'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,OPTIONS'};
   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
