@@ -1,0 +1,17 @@
+{
+  "itemNumber": "",
+  "recordId": "",
+  "shortName": "",
+  "nameTH": "",
+  "nameEN": "",
+  "ean13": "",
+  "originCode": "",
+  "status": "",
+  "active": "",
+  "modifiedAt": "",
+  "packaging": {
+    "2": {"enabled":"","gtin14":"","conversionToSKU":"","grossWeightKg":""},
+    "3": {"enabled":"","gtin14":"","conversionToSKU":"","grossWeightKg":""},
+    "4": {"enabled":"","gtin14":"","conversionToSKU":"","grossWeightKg":""}
+  }
+}
