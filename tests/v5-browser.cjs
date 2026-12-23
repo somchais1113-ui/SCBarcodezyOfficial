@@ -133,6 +133,10 @@ await sp.locator('#gtinLevel').selectOption('3');await sp.locator('#gtin13').fil
 await sp.locator('#pdModeBtn').click();assert.equal(await sp.locator('#pdLocalTools').isVisible(),false);assert.equal(await sp.locator('#pdCentralPublish').isDisabled(),true);
 await sharedContext.unroute(centralUrl);await sharedContext.route(centralUrl,route=>route.abort());await sp.reload();await sp.waitForFunction(()=>document.querySelector('#pdCount')?.textContent.includes('ฐานข้อมูลกลาง'));await sp.locator('#pdModeBtn').click();await sp.locator('#pdCentralMode').click();assert.equal(await sp.locator('#pdLocalTools').isVisible(),true);await sharedContext.close();
 console.log('Shared guest lookup, read-only controls and offline cache passed.');
+const blockedContext=await browser.newContext();await blockedContext.addInitScript(()=>{const req=indexedDB.open('SCBarcodezyProductData_v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('sources',{keyPath:'id'});req.onsuccess=()=>{window.qaHeldDb=req.result;indexedDB.open('SCBarcodezyProductData_v1',2);};});
+await blockedContext.route(centralUrl,route=>route.fulfill({json:[{revision:1,updated_at:'2026-12-23T00:00:00Z',sources:[{id:'shared:synthetic',name:'QA',records:[sharedRecord]}]}],headers:{'access-control-allow-origin':'*','access-control-allow-headers':'apikey'}}));
+const blockedPage=await blockedContext.newPage();await blockedPage.goto(base+'barcode.html',{waitUntil:'load'});await blockedPage.waitForFunction(()=>document.querySelector('#pdCount')?.textContent.includes('ฐานข้อมูลกลาง'));assert.equal(await blockedPage.locator('#pdEnabled').isChecked(),true);await blockedContext.close();console.log('Guest remains available independently of local storage initialization.');
+
 assert.deepEqual(errors,[]);console.log('V5 browser layout, theme, locale and all tool entry checks passed.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
 
