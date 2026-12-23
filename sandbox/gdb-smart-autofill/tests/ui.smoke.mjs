@@ -52,9 +52,13 @@ try {
   assert.equal(await val('stat-ready'),'3');
   assert.equal(await val('stat-blocked'),'1');
   assert.equal(await val('batch-requests'),'1');
+  assert.equal(await page.locator('.batch-proof img').count(),3);
+  assert.equal(await page.locator('#batch-zip').isEnabled(),false);
   assert.equal(await page.locator('#batch-copy').isEnabled(),false);
   await page.locator('#batch-partial').check();
   assert.equal(await page.locator('#batch-copy').isEnabled(),true);
+  assert.equal(await page.locator('#batch-zip').isEnabled(),true);
+  const proofDownload=page.waitForEvent('download');await page.locator('#batch-zip').click();assert.match((await proofDownload).suggestedFilename(),/ARTWORK_PROOF.zip$/);
   await page.locator('[data-batch-level="3"]').uncheck();
   assert.equal(await val('stat-ready'),'2');assert.equal(await val('stat-blocked'),'0');
   assert.equal(await val('batch-requests'),'1');

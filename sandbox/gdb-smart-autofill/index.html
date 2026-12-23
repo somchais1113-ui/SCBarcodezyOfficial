@@ -10,15 +10,15 @@
 <body>
 <header class="topbar">
   <div class="brand"><span class="logo"><span></span><span></span><span></span></span><div><strong>SC <em>Barcodezy</em></strong><small>GDB Connect</small></div></div>
-  <div class="top-right"><span class="status-dot"></span><span>Local mock · Phase 02A</span><span class="version">V0.2.0</span></div>
+  <div class="top-right"><span class="status-dot"></span><span>Phase 02B / 03 · Pilot</span><span class="version">V0.3.0</span></div>
 </header>
 <main>
   <section class="hero">
     <div><div class="eyebrow">Product integration</div><h1>Smart Auto-Fill</h1><p>ค้นหาจาก Item Number ครั้งเดียว แล้วเติมข้อมูลตามระดับบรรจุภัณฑ์โดยอัตโนมัติ</p></div>
-    <div class="mock-note"><span class="info-icon">i</span><div><strong>Sandbox · ข้อมูลจำลอง</strong><p>ยังไม่เชื่อมต่อ GDB จริง และไม่อนุญาตให้ส่งออกเพื่อผลิต</p></div></div>
+    <div class="mock-note"><span class="info-icon">i</span><div><strong>Integration Pilot · Proof Only</strong><p>Offline ใช้ข้อมูลจำลอง · Live ต้องเปิด Local Connector ที่ตั้งค่าถูกต้อง · ออกได้เฉพาะ Proof</p></div></div>
   </section>
   <div class="mode-tabs" role="group" aria-label="โหมดค้นหา">
-    <button type="button" id="mode-single" aria-pressed="false">Single Lookup</button>
+    <button type="button" id="mode-single" aria-pressed="false">Single Lookup (Mock)</button>
     <button type="button" id="mode-batch" aria-pressed="true">Batch Lookup</button>
   </div>
   <div class="workbench" id="single-workbench" hidden>
@@ -81,6 +81,12 @@
   <div class="workbench" id="batch-workbench">
     <section class="panel controls" aria-label="ค้นหาหลายสินค้า">
       <div class="panel-head"><div><h2>ค้นหาหลายสินค้า</h2><p>Batch Product Lookup</p></div></div>
+      <div class="source-picker">
+        <label for="batch-source">แหล่งข้อมูล</label>
+        <select id="batch-source"><option value="mock">Offline Mock</option><option value="live" disabled>GDB Live · Read-only</option></select>
+        <button type="button" id="live-check" class="secondary" hidden>ตรวจการเชื่อมต่อและ Field Mapping</button>
+        <p class="helper" id="live-note">Offline Preview: ยังไม่เชื่อม GDB จริง</p>
+      </div>
       <form id="batch-form">
         <label for="batch-input">Item Numbers</label>
         <textarea id="batch-input" rows="7" placeholder="800101&#10;000205" spellcheck="false" autocomplete="off">800101
@@ -102,9 +108,9 @@
         <button type="button" class="batch-sample secondary" data-batch-example="mixed">หลาย SKU · ข้อมูลผิด / ซ้ำ / ไม่พบ</button>
       </div>
       <div class="separator"></div>
-      <div class="diagnostic-title"><h3>Diagnostics</h3><span class="pill neutral">Mock adapter</span></div>
-      <div class="diagnostics"><div><span>คำขอแบบ Batch</span><strong id="batch-requests">0</strong></div><div><span>เวลาค้นหา (Mock)</span><strong id="batch-latency">—</strong></div></div>
-      <p class="helper">ไม่ใช่การวัดความเร็ว GDB จริง</p>
+      <div class="diagnostic-title"><h3>Diagnostics</h3><span class="pill neutral" id="batch-adapter">Mock adapter</span></div>
+      <div class="diagnostics"><div><span>คำขอแบบ Batch</span><strong id="batch-requests">0</strong></div><div><span>เวลาค้นหา</span><strong id="batch-latency">—</strong></div></div>
+      <p class="helper" id="batch-metrics">Mock: ไม่ใช่การวัดความเร็ว GDB จริง</p>
     </section>
     <section class="panel output" aria-label="ผลการค้นหาหลายสินค้า">
       <div class="panel-head"><div><h2>รายการ GTIN สำหรับ Artwork</h2><p>Batch Data Mapping · LV3 / LV4</p></div><span id="batch-status" class="pill neutral" role="status">รอค้นหา</span></div>
@@ -116,15 +122,17 @@
       </div>
       <p id="batch-empty" class="helper">กรอกรหัสสินค้าและกดค้นหาทั้งหมด</p>
       <div id="batch-results" class="batch-results"></div>
+      <p id="batch-error" class="batch-issue" role="status"></p>
       <div id="batch-actions" hidden>
-        <label id="batch-partial-row" class="partial-choice" hidden><input type="checkbox" id="batch-partial"> ยืนยันใช้เฉพาะรายการที่ผ่าน และระบุรายการที่ถูกระงับใน JSON</label>
-        <div class="action-row"><span class="watermark batch-watermark">DEMO ONLY · NOT FOR PRODUCTION</span><button type="button" id="batch-copy" class="secondary" disabled>คัดลอก JSON ตัวอย่าง</button></div>
+        <label id="batch-partial-row" class="partial-choice" hidden><input type="checkbox" id="batch-partial"> ยืนยันสร้าง Proof เฉพาะรายการที่ผ่าน พร้อมรายงานรายการที่ระงับ</label>
+        <div class="action-row proof-actions"><span class="watermark batch-watermark">PROOF ONLY · NOT FOR PRODUCTION</span><button type="button" id="batch-copy" class="secondary" disabled>คัดลอก Mapping JSON</button><button type="button" id="batch-zip" class="primary" disabled>ดาวน์โหลด SVG Proof ZIP</button></div>
+        <p class="helper">ใช้แม่แบบ Barcodezy เดิม: LV3 60 × 35 มม. / LV4 112 × 60 มม. · SVG ข้อความแก้ไขได้ · ตรวจฟอนต์และสแกนจริงก่อนผลิต</p>
         <p id="batch-feedback" class="helper" role="status"></p>
         <textarea id="batch-payload" rows="6" readonly hidden aria-label="ข้อมูล JSON ตัวอย่าง"></textarea>
       </div>
     </section>
   </div>
-  <footer>SC Barcodezy · Integration Sandbox <span>ไม่มีข้อมูลจริง ไม่มีการล็อกอิน ไม่มี Production Export</span></footer>
+  <footer>SC Barcodezy · Integration Sandbox <span>Offline / Local HTTPS GDB Connector · Proof Export เท่านั้น</span></footer>
 </main>
 <script type="module" src="./app.mjs"></script>
 <script type="module" src="./batch-app.mjs"></script>
