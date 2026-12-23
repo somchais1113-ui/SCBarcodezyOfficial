@@ -6,6 +6,7 @@
     const BATCH_PAGE_SIZE = 30;
     // PDF physical print sizes per GTIN Level (mm)
     const PDF_PRINT_SIZE = {
+      "1":        { w: 48, h: 30 },    // LV1 shares the LV2 artwork size
       "2":        { w: 48,  h: 30 },   // Lv2 → 48 x 30 mm (no title)
       "3":        { w: 60,  h: 35 },   // Lv3 → 60 x 35 mm
       "4":        { w: 112, h: 60 },   // Lv4 → 112 x 60 mm
@@ -115,7 +116,7 @@ QTM BALL PEN 0.5 MM BLACK`,
     function safe(value) { return String(value || "").trim().replace(/[\x00-\x1f\\/:*?"<>|()]+/g, "").replace(/\s+/g, "_").replace(/_+/g, "_").replace(/^_+|_+$/g, "").slice(0, 80) || "Product"; }
     function calcCheckDigit(value) { const digits = onlyDigits(value); if (!/^\d+$/.test(digits)) throw new Error("รหัสต้องเป็นตัวเลขเท่านั้น"); let sum = 0; for (let i=digits.length-1,p=0;i>=0;i--,p++) sum += Number(digits[i])*(p%2===0?3:1); return String((10-sum%10)%10); }
     function isValidGtin(value, length) { const digits=onlyDigits(value); return new RegExp(`^\\d{${length}}$`).test(digits) && calcCheckDigit(digits.slice(0,-1))===digits.slice(-1); }
-    function buildITF14FromGTIN13(gtin13, level) { const unit=onlyDigits(gtin13), indicator=String(level); if (!isValidGtin(unit,13)) throw new Error("GTIN-13 ต้องมี 13 หลักและ Check Digit ถูกต้อง"); if (!/^[234]$/.test(indicator)) throw new Error("เลือก Level 2, 3 หรือ 4"); const body=indicator+unit.slice(0,12); return body+calcCheckDigit(body); }
+    function buildITF14FromGTIN13(gtin13, level) { const unit=onlyDigits(gtin13), indicator=String(level); if (!isValidGtin(unit,13)) throw new Error("GTIN-13 ต้องมี 13 หลักและ Check Digit ถูกต้อง"); if (!/^[1234]$/.test(indicator)) throw new Error("เลือก Level 1, 2, 3 หรือ 4"); const body=indicator+unit.slice(0,12); return body+calcCheckDigit(body); }
     function getITF14(data) { const manual=onlyDigits(data.manualItf14); if (manual) { if (!isValidGtin(manual,14)) throw new Error("Manual ITF-14 ต้องมี 14 หลักและ Check Digit ถูกต้อง"); return {value:manual, source:"manual", valid:true}; } return {value:buildITF14FromGTIN13(data.gtin13,data.gtinLevel),source:"generated",valid:true}; }
 
     function collectData() { const raw = { title:byId("title").value, subtitle:byId("subtitle").value, thaiName:byId("thaiName").value, gtin13:byId("gtin13").value, gtinLevel:byId("gtinLevel").value, manualItf14:byId("manualItf14").value, location:byId("location").value, qty:byId("qty").value, grossWeight:byId("grossWeight").value, lotNo:byId("lotNo").value, ean13ThenEnName:byId("ean13ThenEnName")?.value||"", ean13ThenThName:byId("ean13ThenThName")?.value||"" }; return window.SCProductData?.isEnabled() ? window.SCProductData.single(raw) : raw; }
@@ -401,17 +402,43 @@ QTM BALL PEN 0.5 MM BLACK`,
       if (isEan13Mode(data.gtinLevel)) {
         return ean13LabelSvg(data).replace('<svg ', '<svg id="label-svg" ');
       }
-      let itf = { value:"00000000000000", valid:false }, barcodeRects = ""; try { itf = getITF14(data); barcodeRects = encodeITF14Rects(itf.value); } catch (error) {}
-      const topBarcodeText = `${onlyDigits(data.gtin13)} x ${esc(data.qty)}`;
-      // Lv2 omits the large title row but keeps subtitle + thai
-      const isLv2 = String(data.gtinLevel) === "2";
-      const titleEl = isLv2 ? "" : `<text class="title center-title" x="86.27" y="15.92" textLength="155" lengthAdjust="spacingAndGlyphs">${esc(data.title)}</text>`;
-      // Lv2 uses a shorter frame on top (no empty space where title used to be).
-      // Outer frame: top edge moved from y=0.95 down to y=15.00; bottom edge stays at 100.17.
-      const framePath = isLv2
-        ? `M172.54,100.17H0V15.00h172.54v85.17ZM.76,99.42h171.02V15.75H.76v83.67Z`
-        : `M172.54,100.17H0V.95h172.54v99.21ZM.76,99.42h171.02V1.7H.76v97.72Z`;
-      return `<svg id="label-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 172.54 123.01" width="100%" height="auto"><defs><style>.black{fill:#231f20}.title,.subtitle,.thai,.bold-small,.barcode-text{fill:#231f20;font-family:"Angsana New Embedded","Angsana New","Times New Roman",serif;font-weight:700}.title{font-size:22.16px;letter-spacing:-.02em}.subtitle{font-size:10.5px;letter-spacing:-.02em}.thai{font-size:9.75px}.small{fill:#231f20;font-family:"Angsana New Embedded","Angsana New","Times New Roman",serif;font-size:11.45px}.bold-small{font-size:11.45px}.table-header{text-anchor:middle}.barcode-text{font-size:13.5px;letter-spacing:.05em}.top-barcode-text{fill:#231f20;font-family:"Angsana New Embedded","Angsana New","Times New Roman",serif;font-size:11.25px;text-anchor:end}.center-title,.center-subtitle,.center-thai{text-anchor:middle;dominant-baseline:alphabetic}.table-value{text-anchor:middle}</style></defs><path class="black" d="${framePath}"/>${titleEl}<text class="subtitle center-subtitle" x="86.27" y="25.56" textLength="152" lengthAdjust="spacingAndGlyphs">${esc(data.subtitle)}</text><text class="thai center-thai" x="86.27" y="35.62" textLength="135" lengthAdjust="spacingAndGlyphs">${esc(data.thaiName)}</text><text class="top-barcode-text" x="148.05" y="44.26">${topBarcodeText}</text><path class="black" d="M164.4,66.05H8.14v-19.16h156.26v19.16ZM9.5,64.74h153.55v-16.53H9.5v16.53Z"/><g id="barcode-bars">${barcodeRects}</g><text class="barcode-text" transform="translate(7.49 74.88)">${esc(itf.value)}</text><text class="small table-header" x="31.135" y="84.50">LOCATION</text><text class="small table-header" x="66.025" y="84.50">QTY</text><text class="small table-header" x="98.330" y="84.50">G.W.(Kg)</text><text class="small table-header" x="141.860" y="84.50">LOT NO.</text><path class="black" d="M164.55,93.9H7.71v-16.74h156.84v16.74ZM8.23,93.39h155.78v-15.71H8.23v15.71Z"/><rect class="black" x="54.56" y="77.43" width=".53" height="16.22"/><rect class="black" x="77.49" y="77.43" width=".53" height="16.22"/><rect class="black" x="119.17" y="77.43" width=".53" height="16.22"/><text class="bold-small table-value" x="31.135" y="92.11">${esc(data.location)}</text><text class="bold-small table-value" x="66.025" y="92.11">${esc(data.qty)}</text><text class="bold-small table-value" x="98.330" y="92.11">${esc(data.grossWeight)}</text><text class="bold-small table-value" x="141.860" y="92.11">${esc(data.lotNo)}</text></svg>`;
+      const g=gtinArtworkGeometry(data.gtinLevel);
+      let itf={value:"00000000000000"},bars="";
+      try{itf=getITF14(data);bars=encodeITF14Rects(itf.value,{x:g.bar[0],y:g.bar[1],width:g.bar[2],height:g.bar[3]});}catch{}
+      const rect=(r,width)=>`<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="none" stroke="#231f20" stroke-width="${width}"/>`;
+      const text=(value,x,y,size,max,anchor="middle",family=g.family,weight=700)=>`<text x="${x}" y="${y}" font-size="${size}" font-family="${family}" font-weight="${weight}" text-anchor="${anchor}" data-max-width="${max}" fill="#231f20">${esc(value)}</text>`;
+      const center=(g.frame[0]+g.frame[2]/2);
+      let out=rect(g.frame,1)+rect(g.bearer,1.5)+bars+rect(g.table,g.line);
+      for(const x of g.cols.slice(1,-1))out+=`<path d="M${x} ${g.table[1]}V${g.table[1]+g.table[3]}" stroke="#231f20" stroke-width="${g.line}"/>`;
+      if(g.title)out+=text(data.title,center,g.title,29,g.frame[2]-14);
+      out+=text(data.subtitle,center,g.en,g.enSize,g.frame[2]-12);
+      out+=text(data.thaiName,center,g.th,g.thSize,g.frame[2]-12,"middle","CS PraJad Embedded");
+      out+=text(onlyDigits(data.gtin13)+" x "+String(data.qty??""),g.right,g.top,g.topSize,g.bearer[2]-4,"end");
+      out+=text(itf.value.replace(/^(.)(.*)$/,"$1 $2"),g.bearer[0],g.hri,g.hriSize,g.bearer[2],"start");
+      ["LOCATION","QTY","G.W.(kg)","LOT NO."].forEach((label,i)=>{
+        const x=(g.cols[i]+g.cols[i+1])/2,w=g.cols[i+1]-g.cols[i]-3;
+        out+=text(label,x,g.header,g.headerSize,w,"middle",g.family,400);
+        out+=text([data.location,data.qty,data.grossWeight,data.lotNo][i],x,g.value,g.valueSize,w);
+      });
+      return `<svg id="label-svg" xmlns="http://www.w3.org/2000/svg" viewBox="${g.view.join(" ")}" width="100%" height="auto"><g>${out}</g></svg>`;
+    }
+    // Coordinates measured from the two supplied Illustrator PDF-compatible masters.
+    // Crop to outer frame + stroke; preserve existing configured print dimensions.
+    function gtinArtworkGeometry(level){
+      const compact=/^[12]$/.test(String(level));
+      return compact?{
+        view:[44.9,44.3,171.1,114.5],frame:[45.42,44.85,170.08,113.39],
+        bearer:[51.71,80.87,157.50,39.42],bar:[63.5,81.62,133.9,37.92],
+        table:[51.33,131.82,158.35,18.66],cols:[51.33,95.91,121.79,159.3,209.68],line:.5,
+        family:"CS PraJad Embedded",title:0,en:56.29,enSize:8.2,th:68.29,thSize:8.7,
+        right:209.21,top:77.88,topSize:8.7,hri:129.22,hriSize:9.4,header:138.85,headerSize:7.3,value:148.03,valueSize:12
+      }:{
+        view:[22.7,38.3,227.95,131.6],frame:[23.29,38.88,226.77,130.39],
+        bearer:[33.21,100.09,206.90,24.21],bar:[49.8,100.84,173.7,22.71],
+        table:[31.78,136.71,209.39,22],cols:[31.78,90.72,124.94,174.55,241.17],line:.75,
+        family:"Angsana New Embedded",title:58.31,en:71.5,enSize:12.98,th:83.8,thSize:10,
+        right:240.11,top:97.55,topSize:14.77,hri:134.97,hriSize:17,header:146.16,headerSize:15.53,value:156.63,valueSize:15.29
+      };
     }
     // Accept plain quantities and correctly grouped thousands; keep the entered label text.
     const quantityPattern = /^(?:[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)$/;
@@ -566,6 +593,7 @@ QTM BALL PEN 0.5 MM BLACK`,
           const options={kerning:true,letterSpacing:spacing/size};
           const natural=font.getAdvanceWidth(text,size,options);
           let target=node.hasAttribute("textLength")?Number(node.getAttribute("textLength")):natural;
+          if(node.hasAttribute("data-max-width"))target=Math.min(target,Number(node.getAttribute("data-max-width")));
           const x=Number(node.getAttribute("x")||0),y=Number(node.getAttribute("y")||0);
           // Fit table text without changing the existing column geometry.
           if(node.classList.contains("table-header")||node.classList.contains("table-value")) {
@@ -595,7 +623,7 @@ QTM BALL PEN 0.5 MM BLACK`,
       }
     }
     function editableLabel(data){return outlineLabel(data,true);}
-    function sourceSize(data) {return isEan13ThenMode(data.gtinLevel)?{w:80,h:34}:isEan13Mode(data.gtinLevel)?{w:70,h:20}:{w:LABEL_WIDTH_MM,h:LABEL_HEIGHT_MM};}
+    function sourceSize(data) {return isEan13ThenMode(data.gtinLevel)?{w:80,h:34}:isEan13Mode(data.gtinLevel)?{w:70,h:20}:{w:gtinArtworkGeometry(data.gtinLevel).view[2],h:gtinArtworkGeometry(data.gtinLevel).view[3]};}
     function buildPhysicalSVG(data,outlined=true,background="transparent") {
       assertValid(data);
       const size=getPrintSize(data.gtinLevel),src=sourceSize(data);
