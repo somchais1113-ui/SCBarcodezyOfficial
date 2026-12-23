@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>SC GDB Connect — Smart Auto-Fill Sandbox</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo"><span></span><span></span><span></span></span><div><strong>SC <em>Barcodezy</em></strong><small>GDB Connect</small></div></div>
+  <div class="top-right"><span class="status-dot"></span><span>Local mock · Phase 01</span><span class="version">V0.1.0</span></div>
+</header>
+<main>
+  <section class="hero">
+    <div><div class="eyebrow">Product integration</div><h1>Smart Auto-Fill</h1><p>ค้นหาจาก Item Number ครั้งเดียว แล้วเติมข้อมูลตามระดับบรรจุภัณฑ์โดยอัตโนมัติ</p></div>
+    <div class="mock-note"><span class="info-icon">i</span><div><strong>Sandbox · ข้อมูลจำลอง</strong><p>ยังไม่เชื่อมต่อ GDB จริง และไม่อนุญาตให้ส่งออกเพื่อผลิต</p></div></div>
+  </section>
+  <div class="workbench">
+    <section class="panel controls" aria-label="ค้นหาสินค้า">
+      <div class="panel-head"><div><h2>ค้นหาสินค้า</h2><p>GDB Product Lookup</p></div><span class="pill neutral">Single lookup</span></div>
+      <form id="lookup-form">
+        <label for="item-code">Item Number</label>
+        <div class="input-row"><input id="item-code" name="item" value="800101" placeholder="เช่น 800101" maxlength="12" autocomplete="off" spellcheck="false"><button id="lookup" class="primary" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>ค้นหา</button></div>
+        <p class="helper">ค้นหาตรงรหัส · รองรับ 0 นำหน้าและตัวอักษร</p>
+      </form>
+      <div class="sample-group"><label>ทดลองข้อมูลตัวอย่าง</label>
+        <button class="sample" data-item="800101"><span><b>800101</b><small>ข้อมูลครบ LV2–LV4</small></span><span class="chev">›</span></button>
+        <button class="sample" data-item="000205"><span><b>000205</b><small>มีเลข 0 นำหน้า · ไม่มี LV3</small></span><span class="chev">›</span></button>
+        <button class="sample" data-item="FI800003"><span><b>FI800003</b><small>ไม่ Approved / ไม่ Active</small></span><span class="chev">›</span></button>
+        <button class="sample" data-item="800404"><span><b>800404</b><small>ข้อมูลไม่ครบ</small></span><span class="chev">›</span></button>
+      </div>
+      <div class="separator"></div>
+      <label>GTIN Level</label>
+      <div class="levels" role="group" aria-label="ระดับ GTIN">
+        <button type="button" data-level="2" aria-pressed="false">LV2</button><button type="button" data-level="3" aria-pressed="true">LV3</button><button type="button" data-level="4" aria-pressed="false">LV4</button>
+      </div>
+      <p class="helper">เปลี่ยน Level จากข้อมูลในรายการเดิม โดยไม่ค้นหาซ้ำ</p>
+      <div class="separator"></div>
+      <div class="diagnostic-title"><h3>Diagnostics</h3><span class="pill neutral">Mock adapter</span></div>
+      <div class="diagnostics"><div><span>คำขอค้นหา</span><strong id="requests">0</strong></div><div><span>เวลาค้นหา (Mock)</span><strong id="latency">—</strong></div></div>
+      <small class="helper">เวลานี้เป็นการค้นหาในหน่วยความจำ ไม่ใช่ Benchmark ของ GDB</small>
+    </section>
+    <section class="panel output" aria-label="ผลลัพธ์ข้อมูล">
+      <div class="panel-head"><div><h2>ข้อมูลสำหรับ Artwork</h2><p>Product Data Mapping</p></div><span class="pill neutral" id="lookup-status" role="status">รอค้นหา</span></div>
+      <div id="empty-state" class="empty"><div class="empty-icon">⌕</div><h3>ค้นหารหัสสินค้าเพื่อเริ่มต้น</h3><p>ข้อมูลเดิมจะถูกล้างเมื่อเปลี่ยน Item Number</p></div>
+      <div id="result" hidden>
+        <div class="summary">
+          <div><p class="kicker">ITEM NUMBER</p><h3 id="result-item">—</h3><p id="result-ref" class="helper"></p></div>
+          <div class="summary-status"><span id="approved" class="pill"></span><span id="active" class="pill"></span></div>
+        </div>
+        <div id="issues" class="issues" aria-live="polite"></div>
+        <section class="fields" aria-label="ฟิลด์ข้อมูลสินค้า">
+          <div class="field full"><span>ชื่อสินค้าบรรทัดใหญ่ <i>Short Name</i></span><strong id="title" data-field></strong></div>
+          <div class="field full"><span>ชื่อสินค้า ไทย</span><strong id="thai-name" data-field></strong></div>
+          <div class="field full"><span>Product Name EN</span><strong id="english-name" data-field></strong></div>
+          <div class="field"><span>EAN-13</span><strong class="mono" id="ean" data-field></strong></div>
+          <div class="field highlighted"><span id="gtin-label">GTIN-14 LV3</span><strong class="mono" id="gtin" data-field></strong></div>
+          <div class="field"><span>QTY · Conversion to SKU</span><strong class="metric" id="qty" data-field></strong></div>
+          <div class="field"><span>LOCATION · Country of Origin</span><strong class="metric" id="location" data-field></strong></div>
+          <div class="field optional"><label for="gw">Gross Weight (kg)</label><input id="gw" type="text" inputmode="decimal" placeholder="ไม่ได้ระบุ"></div>
+          <div class="field optional"><label for="lot">LOT NO.</label><input id="lot" type="text" placeholder="ระบุเมื่อจำเป็น"></div>
+        </section>
+        <div class="preview">
+          <div class="preview-top"><span>Data preview</span><b id="preview-level"></b></div>
+          <div id="preview-title" class="preview-title"></div>
+          <div id="preview-en"></div><div id="preview-th"></div>
+          <div class="preview-values"><div><span>GTIN-14</span><b id="preview-code"></b></div><div><span>QTY / LOCATION</span><b id="preview-qty-location"></b></div></div>
+          <span class="watermark">DEMO DATA • NOT FOR PRODUCTION</span>
+        </div>
+        <div class="action-row"><span id="validation" class="validation"></span><button id="copy" type="button" class="secondary" disabled>คัดลอก JSON ตัวอย่าง</button></div>
+        <p id="copy-feedback" class="helper" role="status"></p>
+      </div>
+    </section>
+  </div>
+  <footer>SC Barcodezy · Integration Sandbox <span>ไม่มีข้อมูลจริง ไม่มีการล็อกอิน ไม่มี Production Export</span></footer>
+</main>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>
