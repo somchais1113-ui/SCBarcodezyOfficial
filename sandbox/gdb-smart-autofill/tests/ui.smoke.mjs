@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {MOCK_RECORDS} from '../mock-data.mjs';
 import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
@@ -67,6 +68,10 @@ try {
   assert.equal(await val('stat-items'),'0');assert.equal(await page.locator('.batch-item').count(),0);
   await page.locator('#batch-search').click();await page.locator('#batch-status').filter({hasText:'ตรวจสอบแล้ว'}).waitFor();
   assert.equal(await val('stat-ready'),'0');assert.equal(await val('stat-blocked'),'2');
+  await page.locator('#batch-input').fill(MOCK_RECORDS.slice(0,2).map(r=>r.ean13).join('\n'));
+  await page.locator('#batch-search').click();await page.locator('#batch-status').filter({hasText:'ตรวจสอบแล้ว'}).waitFor();
+  assert.equal(await val('stat-ready'),'3');
+  assert.match(await page.locator('.batch-item').first().textContent(),/800101/);
   await page.locator('[data-batch-example="mixed"]').click();
   await page.locator('#batch-status').filter({hasText:'ตรวจสอบแล้ว'}).waitFor();
   assert.equal(await val('stat-items'),'6');assert.equal(await val('stat-ready'),'3');

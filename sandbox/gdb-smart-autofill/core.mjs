@@ -11,6 +11,16 @@ export function validGTIN(value, length) {
   return typeof value === 'string' && value.length === length && /^\d+$/.test(value) && !/^0+$/.test(value) &&
     checkDigit(value.slice(0, -1)) === value.at(-1);
 }
+// EAN-13 is matched as a complete assigned identifier, never as an Item Number suffix.
+export function lookupCodeType(value) {
+  const code=normalizeCode(value);
+  return /^\d{13}$/.test(code) ? (validGTIN(code,13)?'ean13':null) : validItemCode(code)?'itemNumber':null;
+}
+export const validLookupCode=value=>lookupCodeType(value)!==null;
+export function recordMatchesLookup(record,value){
+  const code=normalizeCode(value),type=lookupCodeType(code);
+  return type==='ean13'?record?.ean13===code:type==='itemNumber'?normalizeCode(record?.itemNumber)===code:false;
+}
 const clean = value => String(value ?? '').trim();
 function positiveNumber(value, integer = false) {
   if (value == null || value === '') return null;
@@ -76,10 +86,10 @@ export function mapProduct(record, level) {
 export function createMockAdapter(records) {
   let calls = 0;
   const copy = value => JSON.parse(JSON.stringify(value));
-  function find(value) {
+  function find(value, batch=false) {
     const key = normalizeCode(value);
-    if (!validItemCode(key)) return {status:'invalid'};
-    const hits = records.filter(r => normalizeCode(r.itemNumber) === key);
+    if (!(batch?validLookupCode(key):validItemCode(key))) return {status:'invalid'};
+    const hits = records.filter(r => batch?recordMatchesLookup(r,key):normalizeCode(r.itemNumber) === key);
     if (!hits.length) return {status:'not-found'};
     if (hits.length > 1) return {status:'duplicate'};
     return {status:'found', record:copy(hits[0])};
@@ -90,7 +100,7 @@ export function createMockAdapter(records) {
     async lookup(value) { calls += 1; return find(value); },
     async lookupMany(codes) {
       calls += 1;
-      return codes.map(code => ({code:normalizeCode(code), ...find(code)}));
+      return codes.map(code => ({code:normalizeCode(code), ...find(code,true)}));
     }
   };
 }

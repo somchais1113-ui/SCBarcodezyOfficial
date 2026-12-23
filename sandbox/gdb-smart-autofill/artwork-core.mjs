@@ -51,7 +51,7 @@ export function createProofSVG(fields,source='synthetic-mock-only'){
   const data=toArtworkData(fields),size=ARTWORK_SIZES[fields.level],src={w:172.54,h:123.01};
   const scale=Math.min((size.w-2)/src.w,(size.h-2)/src.h),x=(size.w-src.w*scale)/2,y=(size.h-src.h*scale)/2;
   const inner=legacyLabelSvg(data).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'').replace(/ id="[^"]*"/g,'');
-  const note=source==='gdb-read-only'?'GDB DATA PROOF - NOT FOR PRODUCTION':'DEMO DATA - NOT FOR PRODUCTION';
+  const note=source==='gdb-read-only'?'GDB DATA PROOF - NOT FOR PRODUCTION':source==='gdb-ui-snapshot'?'GDB UI SNAPSHOT - NOT FOR PRODUCTION':'DEMO DATA - NOT FOR PRODUCTION';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size.w} ${size.h}" width="${size.w}mm" height="${size.h}mm"><title>GTIN LV${fields.level} proof - ${esc(fields.item)}</title><rect width="${size.w}" height="${size.h}" fill="white"/><g transform="translate(${x} ${y}) scale(${scale})">${inner}<text x="86.27" y="110" text-anchor="middle" font-family="sans-serif" font-size="5.5" fill="#a52f2f" font-weight="bold">${note}</text><text x="86.27" y="118" text-anchor="middle" font-family="sans-serif" font-size="5.5" fill="#555">ITEM ${esc(fields.item)} / GTIN LV${fields.level}</text></g></svg>`;
 }
 export function prepareArtworkBatch(state,{allowPartial=false}={}){

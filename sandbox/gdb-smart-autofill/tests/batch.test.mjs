@@ -107,3 +107,25 @@ test('all-ready payload needs no partial acknowledgement; empty batch cannot exp
   assert.equal(createBatchPayload(session.state).items.length,2);
   session.setInput(' ');await session.lookup();assert.equal(session.state.status,'invalid');assert.throws(()=>createBatchPayload(session.state));
 });
+
+test('exact EAN-13 lookup maps actual item identity, never suffixes; invalid check digit blocked',async()=>{
+  const adapter=createMockAdapter(MOCK_RECORDS),s=createBatchSession(adapter),a=MOCK_RECORDS[0],b=MOCK_RECORDS[1];
+  const bad=a.ean13.slice(0,-1)+((Number(a.ean13.at(-1))+1)%10);
+  s.setInput([a.ean13,b.ean13,bad].join('\n'));await s.lookup();
+  assert.equal(adapter.calls,1);
+  assert.deepEqual(s.state.rows.map(r=>r.status),['found','found','invalid']);
+  assert.equal(s.state.rows[0].outputs[0].fields.item,a.itemNumber);
+  assert.equal(s.state.stats.ready,3);
+});
+test('same product requested as item and EAN cannot create duplicate artwork',async()=>{
+  const a=MOCK_RECORDS[0],s=createBatchSession(createMockAdapter(MOCK_RECORDS));
+  s.setInput([a.itemNumber,a.ean13].join(' '));await s.lookup();
+  assert.equal(s.state.stats.ready,0);assert.equal(s.state.stats.blocked,4);
+  assert.ok(s.state.rows.every(r=>r.outputs.every(o=>o.issues.some(i=>i.code==='gtin-collision'))));
+});
+test('wrong EAN result cannot populate unrelated product',async()=>{
+  const a=MOCK_RECORDS[0],b=MOCK_RECORDS[1];
+  const s=createBatchSession({lookupMany:async()=>[{code:a.ean13,status:'found',record:b}]});
+  s.setInput(a.ean13);await s.lookup();
+  assert.equal(s.state.rows[0].status,'mismatch');assert.equal(s.state.stats.ready,0);
+});

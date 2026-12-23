@@ -30,7 +30,7 @@ function setup(extra={}){
       case 'describe':result=schema;break;
       case 'query':{
         const codes=[...p.get('query').matchAll(/'([A-Z0-9]+)'/g)].map(m=>m[1]);
-        result=MOCK_RECORDS.filter(x=>codes.includes(x.itemNumber)).map(raw).reverse();break;
+        result=MOCK_RECORDS.filter(x=>codes.includes(p.get('query').includes('where f_ean13 in')?x.ean13:x.itemNumber)).map(raw).reverse();break;
       }
       default:throw Error('unexpected operation');
     }
@@ -96,4 +96,26 @@ test('full fake Vtiger transport to batch core preserves live provenance, mappin
   // This only validates the transport contract; not an actual GDB connection.
   assert.equal(s.state.stats.ready,3);assert.equal(s.state.source,'gdb-read-only');
   assert.equal(createBatchPayload(s.state,{allowPartial:true}).source,'gdb-read-only');
+});
+
+test('four exact EAN-13 keys use a single query and preserve input order',async()=>{
+  const {client,calls}=setup(),codes=MOCK_RECORDS.map(r=>r.ean13).reverse();
+  const result=await client.lookupMany(codes);
+  assert.equal(result.metrics.queryRequests,1);
+  assert.deepEqual(result.results.map(r=>r.record.ean13),codes);
+  assert.match(calls.at(-1).p.get('query'),/where f_ean13 in/);
+});
+test('mixed item and EAN identifiers use two precise field queries',async()=>{
+  const {client,calls}=setup(),codes=[MOCK_RECORDS[0].ean13,'000205',MOCK_RECORDS[2].ean13];
+  const result=await client.lookupMany(codes);
+  assert.deepEqual(result.results.map(r=>r.code),codes);
+  assert.deepEqual(result.results.map(r=>r.record.itemNumber),['800101','000205','FI800003']);
+  assert.equal(calls.filter(c=>c.operation==='query').length,2);
+  assert.throws(()=>createQuery(codes,map,schema),/MIXED_QUERY_TYPES/);
+});
+test('bad EAN check digit rejected before any transport and unexpected EAN blocked',async()=>{
+  const {client,calls}=setup(),code=MOCK_RECORDS[0].ean13,bad=code.slice(0,-1)+((Number(code.at(-1))+1)%10);
+  await assert.rejects(client.lookupMany([bad]),/INVALID_ITEM_CODES/);
+  assert.equal(calls.length,0);
+  assert.throws(()=>correlateRecords([code],[raw(MOCK_RECORDS[1])],map),/UNEXPECTED/);
 });

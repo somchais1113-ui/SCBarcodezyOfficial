@@ -10,7 +10,7 @@
 <body>
 <header class="topbar">
   <div class="brand"><span class="logo"><span></span><span></span><span></span></span><div><strong>SC <em>Barcodezy</em></strong><small>GDB Connect</small></div></div>
-  <div class="top-right"><span class="status-dot"></span><span>Phase 02B / 03 · Pilot</span><span class="version">V0.3.0</span></div>
+  <div class="top-right"><span class="status-dot"></span><span>Phase 02B / 03 · Pilot</span><span class="version">V0.3.1</span></div>
 </header>
 <main>
   <section class="hero">
@@ -88,10 +88,10 @@
         <p class="helper" id="live-note">Offline Preview: ยังไม่เชื่อม GDB จริง</p>
       </div>
       <form id="batch-form">
-        <label for="batch-input">Item Numbers</label>
+        <label for="batch-input">Item Number / EAN-13</label>
         <textarea id="batch-input" rows="7" placeholder="800101&#10;000205" spellcheck="false" autocomplete="off">800101
 000205</textarea>
-        <p class="helper">วางจาก Excel/Sheets ได้ · คั่นด้วยบรรทัดใหม่ เว้นวรรค หรือจุลภาค · สูงสุด 50 รหัสต่อรอบ (ทดลอง)</p>
+        <p class="helper">ค้นหาแบบตรงรหัส ไม่ตัดเลขท้าย EAN-13 · วางจาก Excel/Sheets ได้ · คั่นด้วยบรรทัดใหม่ เว้นวรรค หรือจุลภาค · สูงสุด 50 รหัสต่อรอบ (ทดลอง)</p>
         <p id="batch-input-note" class="helper" aria-live="polite"></p>
         <div class="separator"></div>
         <label>GTIN Level</label>
@@ -115,9 +115,9 @@
     <section class="panel output" aria-label="ผลการค้นหาหลายสินค้า">
       <div class="panel-head"><div><h2>รายการ GTIN สำหรับ Artwork</h2><p>Batch Data Mapping · LV3 / LV4</p></div><span id="batch-status" class="pill neutral" role="status">รอค้นหา</span></div>
       <div class="batch-stats">
-        <div><span>Item Numbers</span><strong id="stat-items">0</strong></div>
+        <div><span>รหัสที่ค้นหา</span><strong id="stat-items">0</strong></div>
         <div><span>GTIN ที่เลือก</span><strong id="stat-planned">0</strong></div>
-        <div class="stat-good"><span>พร้อมใช้ใน Demo</span><strong id="stat-ready">0</strong></div>
+        <div class="stat-good"><span>พร้อมสร้าง Proof</span><strong id="stat-ready">0</strong></div>
         <div class="stat-bad"><span>ระงับ</span><strong id="stat-blocked">0</strong></div>
       </div>
       <p id="batch-empty" class="helper">กรอกรหัสสินค้าและกดค้นหาทั้งหมด</p>

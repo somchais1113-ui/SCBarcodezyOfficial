@@ -1,7 +1,7 @@
 // Local server only. Vtiger Open Source REST contract:
 // https://community.vtiger.com/help/vtigercrm/developers/third-party-app-integration.html
 import {createHash} from 'node:crypto';
-import {normalizeCode,validItemCode} from './core.mjs';
+import {normalizeCode,validLookupCode,lookupCodeType} from './core.mjs';
 import {BATCH_LIMIT} from './batch-core.mjs';
 const SAFE_FIELD=/^[A-Za-z][A-Za-z0-9_]{0,79}$/;
 const BASE=['itemNumber','recordId','shortName','nameTH','nameEN','ean13','originCode','status','active','modifiedAt'];
@@ -27,13 +27,15 @@ export function inspectFieldMap(map,described){
   return {valid:invalid.length===0,invalid,fields:[...used]};
 }
 function validateCodes(codes){
-  if(!Array.isArray(codes)||!codes.length||codes.length>BATCH_LIMIT||codes.some(v=>typeof v!=='string'||!validItemCode(v)||v!==normalizeCode(v))||new Set(codes).size!==codes.length)throw err('INVALID_ITEM_CODES');
+  if(!Array.isArray(codes)||!codes.length||codes.length>BATCH_LIMIT||codes.some(v=>typeof v!=='string'||!validLookupCode(v)||v!==normalizeCode(v))||new Set(codes).size!==codes.length)throw err('INVALID_ITEM_CODES');
 }
 export function createQuery(codes,map,described){
   const checked=inspectFieldMap(map,described);
   if(!checked.valid)throw err('FIELD_MAPPING_REQUIRED');
   validateCodes(codes);
-  return `select ${checked.fields.join(',')} from Products where ${map.itemNumber} in (${codes.map(v=>"'"+v+"'").join(',')}) limit 100;`;
+  const type=lookupCodeType(codes[0]);
+  if(codes.some(code=>lookupCodeType(code)!==type))throw err('MIXED_QUERY_TYPES');
+  return `select ${checked.fields.join(',')} from Products where ${map[type]} in (${codes.map(v=>"'"+v+"'").join(',')}) limit 100;`;
 }
 const str=v=>typeof v==='string'?v.trim():'';
 const flag=v=>v===true||v===1||['yes','true','1'].includes(str(v).toLowerCase());
@@ -49,9 +51,10 @@ export function normalizeRecord(raw,map){
 }
 export function correlateRecords(codes,records,map){
   if(!Array.isArray(records)||records.length>=100)throw err('QUERY_LIMIT_OR_INVALID_RESPONSE');
-  const wanted=new Set(codes),hits=new Map();
+  const wanted=new Set(codes),hits=new Map(),type=lookupCodeType(codes[0]);
+  if(!type||codes.some(code=>lookupCodeType(code)!==type))throw err('MIXED_QUERY_TYPES');
   for(const raw of records){
-    const record=normalizeRecord(raw,map),code=normalizeCode(record.itemNumber);
+    const record=normalizeRecord(raw,map),code=type==='ean13'?record.ean13:normalizeCode(record.itemNumber);
     // Never silently associate unrelated or non-string item codes.
     if(!wanted.has(code))throw err('UNEXPECTED_ITEM_IN_RESPONSE');
     if(!hits.has(code))hits.set(code,[]);
@@ -114,15 +117,17 @@ export function createGdbClient({url,username,accessKey,fieldMap,fetchImpl=fetch
     async lookupMany(codes){
       validateCodes(codes);const started=now(),before=stats.queryRequests;
       const d=await describe(),name=await auth();
-      // Fixed bounded chunks, sequential to avoid loading the CRM. One query per <=20 valid codes.
-      createQuery(codes,fieldMap,d);
-      const results=[];
-      for(let i=0;i<codes.length;i+=20){
-        const part=codes.slice(i,i+20);
-        const records=await call('query',{sessionName:name,query:createQuery(part,fieldMap,d)});
-        results.push(...correlateRecords(part,records,fieldMap));
+      // Separate identifier fields, fixed bounded chunks, preserve original request order.
+      const found=new Map();
+      for(const type of ['itemNumber','ean13']){
+        const group=codes.filter(code=>lookupCodeType(code)===type);
+        for(let i=0;i<group.length;i+=20){
+          const part=group.slice(i,i+20);
+          const records=await call('query',{sessionName:name,query:createQuery(part,fieldMap,d)});
+          for(const result of correlateRecords(part,records,fieldMap))found.set(result.code,result);
+        }
       }
-      return {results,metrics:{elapsedMs:Math.max(0,now()-started),queryRequests:stats.queryRequests-before,totals:statsCopy()}};
+      return {results:codes.map(code=>found.get(code)),metrics:{elapsedMs:Math.max(0,now()-started),queryRequests:stats.queryRequests-before,totals:statsCopy()}};
     }
   };
 }

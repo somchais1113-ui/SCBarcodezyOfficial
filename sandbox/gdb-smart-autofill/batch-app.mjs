@@ -45,7 +45,7 @@ function initBatch(){
     $('batch-partial-row').hidden=!s.stats.blocked;
     $('batch-copy').disabled=!canExport(s);$('batch-zip').disabled=!canExport(s);
     $('batch-empty').hidden=s.rows.length>0;
-    $('batch-empty').textContent=s.status==='loading'?'กำลังค้นหาข้อมูลจำลอง…':s.parsed.overLimit?'กรุณาลดจำนวนรหัสให้เหลือไม่เกิน 50':!s.levels.length?'เลือก LV3 หรือ LV4 อย่างน้อยหนึ่งระดับ':'กรอกรหัสสินค้าและกดค้นหาทั้งหมด';
+    $('batch-empty').textContent=s.status==='loading'?'กำลังค้นหาข้อมูล…':s.parsed.overLimit?'กรุณาลดจำนวนรหัสให้เหลือไม่เกิน 50':!s.levels.length?'เลือก LV3 หรือ LV4 อย่างน้อยหนึ่งระดับ':'กรอกรหัสสินค้าและกดค้นหาทั้งหมด';
     const result=$('batch-results');result.replaceChildren();
     for(const row of s.rows){
       const card=node('article','batch-item'),head=node('div','batch-item-head'),count=row.outputs.filter(o=>o.ready).length;
@@ -55,7 +55,7 @@ function initBatch(){
         const record=row.record;
         card.append(node('div','batch-name',record.nameTH||'—'),node('div','batch-name-en',record.nameEN||'—'));
         const details=node('div','batch-meta');
-        details.append(meta('Title · Short Name',record.shortName),meta('LOCATION · Country of Origin',record.originCode),meta('EAN-13',record.ean13),meta('Reference / Status',record.recordId+' · '+record.status));
+        details.append(meta('Item Number',record.itemNumber),meta('Title · Short Name',record.shortName),meta('LOCATION · Country of Origin',record.originCode),meta('EAN-13',record.ean13),meta('Reference / Status',record.recordId+' · '+record.status));
         card.append(details);
       }
       const levels=node('div','batch-level-results');

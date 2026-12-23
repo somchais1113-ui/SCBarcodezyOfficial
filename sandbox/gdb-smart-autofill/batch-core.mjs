@@ -1,5 +1,5 @@
 // Phase 02A: deterministic, mock-only batch lookup. No network calls.
-import {normalizeCode,validItemCode,mapProduct} from './core.mjs';
+import {normalizeCode,validLookupCode,recordMatchesLookup,mapProduct} from './core.mjs';
 export const BATCH_LIMIT = 50;
 export const BATCH_LEVELS = [3,4];
 
@@ -9,7 +9,7 @@ export function parseBatchInput(input) {
   return {codes, duplicateCount: tokens.length-codes.length, overLimit:codes.length>BATCH_LIMIT};
 }
 const rowLabels = {
-  invalid:'Item Number ไม่ถูกต้อง', 'not-found':'ไม่พบสินค้า', duplicate:'พบรหัสซ้ำในต้นทาง',
+  invalid:'Item Number หรือ EAN-13 ไม่ถูกต้อง', 'not-found':'ไม่พบสินค้า', duplicate:'พบรหัสซ้ำในต้นทาง',
   mismatch:'รหัสข้อมูลไม่ตรงกับคำขอ', missing:'ต้นทางไม่ส่งผลลัพธ์', error:'ค้นหาไม่สำเร็จ'
 };
 
@@ -39,7 +39,7 @@ export function mapBatchRows(rows, levels) {
 }
 export function createBatchSession(adapter,onChange=()=>{},now=()=>performance.now()) {
   let serial=0, sourceRows=[];
-  let state={source:adapter.kind==='gdb-read-only'?'gdb-read-only':'synthetic-mock-only',input:'',levels:[3,4],parsed:parseBatchInput(''),status:'idle',requests:0,elapsedMs:null,error:null,metrics:null,...mapBatchRows([],[])};
+  let state={source:['gdb-read-only','gdb-ui-snapshot'].includes(adapter.kind)?adapter.kind:'synthetic-mock-only',input:'',levels:[3,4],parsed:parseBatchInput(''),status:'idle',requests:0,elapsedMs:null,error:null,metrics:null,...mapBatchRows([],[])};
   const publish=patch=>{state={...state,...patch};onChange(state);return state;};
   const reset=()=>{sourceRows=[];return mapBatchRows([],state.levels);};
   return {
@@ -61,13 +61,13 @@ export function createBatchSession(adapter,onChange=()=>{},now=()=>performance.n
       if(!codes.length||overLimit||!state.levels.length){
         return publish({parsed,status:overLimit?'limit':'invalid',elapsedMs:null,error:null,metrics:null,...reset()});
       }
-      const valid=codes.filter(validItemCode),start=now();
+      const valid=codes.filter(validLookupCode),start=now();
       publish({parsed,status:'loading',elapsedMs:null,error:null,metrics:null,requests:state.requests+(valid.length?1:0),...reset()});
       let responses=[],failed=false,error=null;
       try{if(valid.length){responses=await adapter.lookupMany(valid);if(!Array.isArray(responses))throw new Error('Invalid response');}}
       catch(e){failed=true;error=adapter.kind==='gdb-read-only'&&/^[A-Z_]{1,50}$/.test(e?.message||'')?e.message:'LOOKUP_FAILED';}
       if(current!==serial)return state;
-      // Associate by exact normalized item key, never by response order.
+      // Associate by exact requested identifier, never by response order.
       const buckets=new Map();
       for(const result of responses){
         if(!result||typeof result.code!=='string')continue;
@@ -77,14 +77,14 @@ export function createBatchSession(adapter,onChange=()=>{},now=()=>performance.n
         buckets.get(key).push(result);
       }
       sourceRows=codes.map(code=>{
-        if(!validItemCode(code))return {code,status:'invalid'};
+        if(!validLookupCode(code))return {code,status:'invalid'};
         if(failed)return {code,status:'error'};
         const hits=buckets.get(code)||[];
         if(!hits.length)return {code,status:'missing'};
         if(hits.length!==1)return {code,status:'duplicate'};
         const result=hits[0];
         if(result.status==='found'){
-          if(!result.record||normalizeCode(result.record.itemNumber)!==code)return {code,status:'mismatch'};
+          if(!result.record||!recordMatchesLookup(result.record,code))return {code,status:'mismatch'};
           return {code,status:'found',record:result.record};
         }
         return {code,status:Object.hasOwn(rowLabels,result.status)?result.status:'error'};
@@ -94,12 +94,12 @@ export function createBatchSession(adapter,onChange=()=>{},now=()=>performance.n
   };
 }
 export function createBatchPayload(state,{allowPartial=false}={}) {
-  if(state.status!=='complete'||!state.stats.ready)throw new Error('No ready mock outputs');
+  if(state.status!=='complete'||!state.stats.ready)throw new Error('No ready proof outputs');
   if(state.stats.blocked&&!allowPartial)throw new Error('Explicit partial selection required');
   const items=[],excluded=[];
   for(const row of state.rows)for(const output of row.outputs){
     if(output.ready)items.push({...output.fields});
     else excluded.push({item:row.code,level:output.level,issues:output.issues.filter(i=>i.severity==='error').map(i=>i.label)});
   }
-  return {source:state.source==='gdb-read-only'?'gdb-read-only':'synthetic-mock-only',productionReady:false,items,excluded};
+  return {source:['gdb-read-only','gdb-ui-snapshot'].includes(state.source)?state.source:'synthetic-mock-only',productionReady:false,items,excluded};
 }

@@ -48,3 +48,10 @@ test('XML special chars escaped, exact template fields mapped; unapproved blocke
   assert.match(svg,/A &amp; B &lt;tag&gt;/);assert.doesNotMatch(svg,/<tag>/);
   assert.throws(()=>toArtworkData({...f,status:'Pending'}));
 });
+test('verified UI snapshot proof retains distinct provenance in manifest and SVG',async()=>{
+  const adapter=createMockAdapter(MOCK_RECORDS);adapter.kind='gdb-ui-snapshot';
+  const s=createBatchSession(adapter);s.setInput(MOCK_RECORDS[0].ean13);await s.lookup();
+  const p=prepareArtworkBatch(s.state);
+  assert.equal(p.manifest.source,'gdb-ui-snapshot');
+  assert.ok(p.jobs.every(job=>job.svg.includes('GDB UI SNAPSHOT - NOT FOR PRODUCTION')));
+});
