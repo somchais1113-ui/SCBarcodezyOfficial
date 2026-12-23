@@ -97,7 +97,7 @@
         <div class="section-title">ข้อมูล GTIN / Barcode</div>
         <label for="gtin13">GTIN-13 / EAN-13 สินค้าเดี่ยว</label>
         <div class="inline"><div><input id="gtin13" value="8851907346492" inputmode="numeric" /></div><button class="btn secondary" type="button" onclick="loadSample()">ตัวอย่าง</button><button class="btn ghost" type="button" onclick="loadEan13Sample()" title="โหลดตัวอย่าง EAN-13 พร้อมเปลี่ยนโหมด">EAN-13 Demo</button></div>
-        <div class="row"><div><label for="gtinLevel">GTIN Level / Indicator</label><select id="gtinLevel"><option value="2">Lv2 / Indicator 2</option><option value="3" selected>Lv3 / Indicator 3</option><option value="4">Lv4 / Indicator 4</option><option value="ean13">EAN-13 / บาร์โค้ดสินค้าเดี่ยว</option><option value="ean13then">EAN-13 TH/EN / พร้อมชื่อสินค้า</option></select></div><div class="ean13-hide-single"><label for="qty">QTY</label><input id="qty" value="20" inputmode="numeric" /></div></div>
+        <div class="row"><div><label for="gtinLevel">GTIN Level / Indicator</label><select id="gtinLevel"><option value="1">Lv1 / Indicator 1</option><option value="2">Lv2 / Indicator 2</option><option value="3" selected>Lv3 / Indicator 3</option><option value="4">Lv4 / Indicator 4</option><option value="ean13">EAN-13 / บาร์โค้ดสินค้าเดี่ยว</option><option value="ean13then">EAN-13 TH/EN / พร้อมชื่อสินค้า</option></select></div><div class="ean13-hide-single"><label for="qty">QTY</label><input id="qty" value="20" inputmode="numeric" /></div></div>
         <div class="ean13-hide-single">
           <label for="manualItf14">ITF-14 ด้านล่าง ถ้ามีเลขจริงจากระบบ ให้ใส่ช่องนี้</label><input id="manualItf14" value="38851907345397" inputmode="numeric" />
           <p class="note">ถ้าช่องนี้ว่าง ระบบจะสร้าง ITF-14 จาก GTIN-13 + Level ให้อัตโนมัติ แต่ถ้าบริษัทมีเลข GTIN Lv3/Lv4 จริงอยู่แล้ว ให้ใส่เลข 14 หลักในช่องนี้เพื่อให้ Preview ตรงระบบ</p>
@@ -121,7 +121,7 @@
             <label><input type="radio" name="batchFormat" value="ean13then">EAN-13 TH/EN<span>พร้อมชื่อสินค้า</span></label>
             <label><input type="radio" name="batchFormat" value="itf" checked>ITF-14<span>ฉลากกล่อง</span></label>
           </div>
-          <div class="ean13-hide-batch"><label for="batchGtinLevel">ระดับบรรจุภัณฑ์ (Indicator)</label><select id="batchGtinLevel"><option value="2">Lv2 / Indicator 2</option><option value="3" selected>Lv3 / Indicator 3</option><option value="4">Lv4 / Indicator 4</option><option hidden value="ean13">EAN-13 / บาร์โค้ดสินค้าเดี่ยว</option><option hidden value="ean13then">EAN-13 TH/EN / พร้อมชื่อสินค้า</option></select></div>
+          <div class="ean13-hide-batch"><label for="batchGtinLevel">ระดับบรรจุภัณฑ์ (Indicator)</label><select id="batchGtinLevel"><option value="1">Lv1 / Indicator 1</option><option value="2">Lv2 / Indicator 2</option><option value="3" selected>Lv3 / Indicator 3</option><option value="4">Lv4 / Indicator 4</option><option hidden value="ean13">EAN-13 / บาร์โค้ดสินค้าเดี่ยว</option><option hidden value="ean13then">EAN-13 TH/EN / พร้อมชื่อสินค้า</option></select></div>
         </fieldset>
         <div class="section-title">ข้อมูลหลายรายการแบบแยกช่อง</div>
         <p class="note ean13-hide-batch">วางข้อมูลจาก Excel / Google Sheets ทีละคอลัมน์ได้เลย ระบบรักษาตำแหน่งบรรทัด รวมบรรทัดว่างภายในคอลัมน์ ใส่ GTIN อย่างน้อย 1 รายการ; คอลัมน์อื่นใส่ 1 ค่าเพื่อใช้ร่วมกัน หรือใส่ครบตามจำนวนรายการ หากเว้นทั้งคอลัมน์จะใช้ค่าฟอร์มใบเดียว ยกเว้น Manual ITF-14 ซึ่งจะคำนวณแยกรายการเสมอ</p>
