@@ -757,7 +757,11 @@ QTM BALL PEN 0.5 MM BLACK`,
 
     // Optional product-data layer. No product records or credentials are bundled.
     window.SCBarcodezyRefresh = update;
-    const productDataScript = document.createElement("script");
-    productDataScript.src = new URL("product-data.js", document.currentScript.src).href;
-    productDataScript.onerror = () => console.warn("Smart Product Data unavailable; Manual mode remains available");
-    document.head.append(productDataScript);
+    // The standalone test harness evaluates this script without a script element.
+    // Only load the optional database module when running as a real external script.
+    if (document.currentScript?.src) {
+      const productDataScript = document.createElement("script");
+      productDataScript.src = new URL("product-data.js", document.currentScript.src).href;
+      productDataScript.onerror = () => console.warn("Smart Product Data unavailable; Manual mode remains available");
+      document.head.append(productDataScript);
+    }
