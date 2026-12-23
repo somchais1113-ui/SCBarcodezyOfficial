@@ -1,0 +1,9 @@
+# Smart Product Data — pilot
+- On the existing barcode page, enable Smart Auto-Fill. The same item field accepts a six-digit Item Number (including leading zeros) or a valid EAN-13.
+- Data is stored in the browser's IndexedDB, never embedded in this public repo. Manual mode and the existing barcode geometry and exports are unchanged.
+- In Product Data, register a Google Sheets link, import a CSV/TSV (Excel: export CSV UTF-8), or enter a product manually. Confirm column mapping. Brand is optional, and may be explicitly provided for rows without a brand. A registered publicly readable Sheet can be refreshed if Google allows CORS; a private company Sheet must be downloaded with the signed-in Workspace account then imported via Replace. It is not necessary to make it public. Authenticated automatic private Sheets sync requires a company-authorized OAuth/Apps Script integration, not included in this pilot.
+- Each import replaces the selected source atomically, instead of merging possibly stale rows. Multiple sources are compared, conflicts block the affected format, and single-source data is labelled as such. Missing package GTIN and QTY never fall back to generated values in Smart mode.
+- Batch: paste one code per line (up to 300, pages of 30), choose format globally or per row. Mixed formats support individual artwork and ZIP; print sheets require one format to preserve original dimensions.
+- Reference Data Sheet CSV reports item, brand, code, titles, quantity, country, source timestamps, validation status and conflicts. Backup/Restore JSON preserves private browser data; files remain private.
+- Browser storage is per origin/profile, not shared across devices. Back up before clearing site data. Source timestamps indicate when imported, not when the source was last edited. Do not store access keys or passwords.
+- Unit test: node --test tests/product-data.test.cjs
