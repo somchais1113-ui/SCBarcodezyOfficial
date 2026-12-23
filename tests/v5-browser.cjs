@@ -117,7 +117,7 @@ async function connectQA(p){await p.locator('#pdModeBtn').click();await p.getByT
 await connectQA(p1);await p1.waitForFunction(()=>document.querySelector('#pdCloudStatus').textContent.includes('สำรอง Private Cloud แล้ว'),{},{timeout:15000});
 assert.equal(snapshots.length,1);assert.ok(snapshots[0].data.sources[0].url.endsWith('gid=7'));
 const qa2=await mockGooglePage(),p2=qa2.p;await connectQA(p2);await p2.waitForFunction(()=>document.querySelector('#pdCount').textContent.includes('1 แหล่ง'),{},{timeout:15000});
-assert.equal(await p2.getByText('QA only',{exact:true}).isVisible(),true);
+assert.equal(await p2.locator('#pdSources').getByText('QA only',{exact:true}).isVisible(),true);
 await qa1.context.close();await qa2.context.close();
 console.log('Smart Database 2.0: three-card mobile layout, reload persistence, private snapshot and fresh-browser restore passed (mock Google API).');
 
