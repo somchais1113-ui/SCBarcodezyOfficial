@@ -88,5 +88,38 @@ const touch=await browser.newPage({viewport:{width:390,height:844},hasTouch:true
 const mobileStill=await checkStaticPose(touch);await touch.waitForTimeout(350);assert.deepEqual(await checkStaticPose(touch),mobileStill);
 await touch.emulateMedia({reducedMotion:'reduce'});assert.deepEqual(await checkStaticPose(touch),mobileStill);
 const touchLink=touch.locator('#brand-hero .v5-product-image-link').first();assert.equal(await touchLink.locator('.v5-product-overlay').evaluate(el=>getComputedStyle(el).opacity),'0');await touchLink.tap();assert.equal(new URL(touch.url()).hash,'#production-workspace');await touch.close();
+
+/* Smart Database 2.0 browser QA: mock Google only, never transmit real product data. */
+const snapshots=[];
+async function mockGooglePage(){
+ const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
+ await context.addInitScript(()=>{window.google={accounts:{oauth2:{initTokenClient:cfg=>({requestAccessToken:()=>cfg.callback({access_token:'qa-token',expires_in:3600})}),hasGrantedAllScopes:()=>true,revoke:()=>{}}}};});
+ await context.route('https://www.googleapis.com/**',async route=>{
+  const req=route.request(),url=new URL(req.url()),headers={'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,OPTIONS'};
+  if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+  if(url.pathname.includes('/upload/')){const raw=req.postData(),match=raw.match(/Content-Type: application\/json\r\n\r\n([\s\S]+?)\r\n--SCB_/);assert.ok(match,'valid multipart snapshot');const data=JSON.parse(match[1]),item={id:String(snapshots.length+1),createdTime:'2026-12-24T00:00:00Z',size:match[1].length,data};snapshots.push(item);return route.fulfill({json:{id:item.id,createdTime:item.createdTime},headers});}
+  if(url.searchParams.get('alt')==='media')return route.fulfill({json:snapshots.at(-1).data,headers});
+  return route.fulfill({json:{files:snapshots.length?[{id:snapshots.at(-1).id,createdTime:snapshots.at(-1).createdTime,size:snapshots.at(-1).size}]:[]},headers});
+ });
+ const p=await context.newPage();await p.goto(base+'barcode.html',{waitUntil:'load'});await p.waitForFunction(()=>document.querySelector('#pdEnabled')&&!document.querySelector('#pdEnabled').disabled);
+ return {context,p};
+}
+const qa1=await mockGooglePage(),p1=qa1.p;
+assert.equal(await p1.locator('#pdManager').isVisible(),false);
+await p1.locator('#pdModeBtn').click();assert.equal(await p1.locator('#pdManager').isVisible(),true);
+const boxes=await Promise.all(['#singleModeBtn','#batchModeBtn','#pdModeBtn'].map(sel=>p1.locator(sel).boundingBox()));assert.equal(new Set(boxes.map(b=>Math.round(b.y))).size,1,'three menu cards in same row');
+await p1.screenshot({path:'qa-screenshots/smart-database-mobile.png'});
+await p1.locator('#batchModeBtn').click();assert.equal(await p1.locator('#pdManager').isVisible(),false);
+await p1.locator('#pdModeBtn').click();
+await p1.locator('#pdSourceURL').fill('https://docs.google.com/spreadsheets/d/QA_TEST/edit?gid=7');await p1.locator('#pdSourceName').fill('QA only');await p1.locator('#pdRegister').click();await p1.waitForFunction(()=>document.querySelector('#pdCount').textContent.includes('1 แหล่ง'));
+await p1.reload();await p1.waitForFunction(()=>document.querySelector('#pdCount')?.textContent.includes('1 แหล่ง'));
+async function connectQA(p){await p.locator('#pdModeBtn').click();await p.getByText('Google Sync & Private Cloud',{exact:true}).click();await p.locator('#pdOAuthClient').fill('qa.apps.googleusercontent.com');await p.locator('#pdCloudEnabled').check();await p.locator('#pdGoogleConnect').click();}
+await connectQA(p1);await p1.waitForFunction(()=>document.querySelector('#pdCloudStatus').textContent.includes('สำรอง Private Cloud แล้ว'),{},{timeout:15000});
+assert.equal(snapshots.length,1);assert.ok(snapshots[0].data.sources[0].url.endsWith('gid=7'));
+const qa2=await mockGooglePage(),p2=qa2.p;await connectQA(p2);await p2.waitForFunction(()=>document.querySelector('#pdCount').textContent.includes('1 แหล่ง'),{},{timeout:15000});
+assert.equal(await p2.getByText('QA only',{exact:true}).isVisible(),true);
+await qa1.context.close();await qa2.context.close();
+console.log('Smart Database 2.0: three-card mobile layout, reload persistence, private snapshot and fresh-browser restore passed (mock Google API).');
+
 assert.deepEqual(errors,[]);console.log('V5 browser layout, theme, locale and all tool entry checks passed.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
