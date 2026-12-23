@@ -21,3 +21,24 @@ test('mapping recognizes header below title and changed column order',()=>{const
 test('revision delta identifies added, changed, and removed rows',()=>{a.deepEqual(c.changedRecords([r,{...r,item:'000222'}],[{...r,qty3:'121'},{...r,item:'000333'}]),{added:1,changed:1,removed:1})});
 test('invalid nonproduct row visible and duplicate row flagged',()=>{const data=c.inspectRows([['item','ean'],['header',''],[r.item,r.ean],[r.item,r.ean]],{item:0,ean:1});a.equal(data.records.length,1);a.equal(data.issues.length,2);a.match(data.issues[1],/Item ซ้ำ/);});
 test('opt-in mixed layout corrects only recognized country/title shift',()=>{const header=['item','ean','thai','english','country alternative','country','title alternative','title','gtin3','qty3'];const row=[r.item,r.ean,'ควอนตั้มทดสอบ','QUANTUM DEMO','ประเทศอินเดีย','เก็บในที่แห้ง','DEMO SHORT','',r.gtin3,'120'];const map={item:0,ean:1,thai:2,english:3,country:5,title:7,gtin3:8,qty3:9};const raw=c.inspectRows([header,row],map,0,{mixed:true,brandFromNames:true}).records[0];a.equal(raw.country,'IND');a.equal(raw.title,'DEMO SHORT');a.equal(raw.brand,'QUANTUM');const bad=c.inspectRows([header,[...row.slice(0,4),'RND','N/A',...row.slice(6)]],map,0,{mixed:true}).records[0];a.equal(bad.country,'');a.equal(bad.title,'');});
+
+test('LV1 explicit source fields, aliases, exact lookup and missing-data protection',()=>{
+ const l1={...r,gtin1:check('1'+r.ean.slice(0,12)),qty1:'6',title:''};
+ const x=c.makeIndex([source('one',[l1])]);
+ for(const code of [l1.item,l1.ean]){const d=c.engineData(c.lookup(x,code,'1'));a.deepEqual(d._smartIssues,[]);a.equal(d.manualItf14,l1.gtin1);a.equal(d.qty,'6');}
+ a.equal(c.lookup(idx,r.item,'1').status,'blocked');
+ a.equal(c.lookup(c.makeIndex([source('one',[{...l1,gtin1:l1.gtin2}])]),l1.item,'1').status,'blocked');
+ a.deepEqual(c.detect(['Item Number','EAN-13','GTIN 14 LEVEL 1 (14 Digit)','LEVEL 1 CONVERSION TO SKU']),{item:0,ean:1,gtin1:2,qty1:3});
+});
+test('GTIN layout uses fixed right anchor per master, all levels and quantity lengths',()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const base=fs.existsSync(path.join(__dirname,'assets'))?__dirname:path.join(__dirname,'..');
+ const app=fs.readFileSync(path.join(base,'assets/js/app.js'),'utf8'),bar=fs.readFileSync(path.join(base,'assets/studio/barcode.js'),'utf8');
+ const take=(from,to)=>app.slice(app.indexOf(from),app.indexOf(to,app.indexOf(from)));
+ const ctx=vm.createContext({});
+ vm.runInContext(bar+take('    function buildITF14FromGTIN13','    function collectData')+take('    function labelSvg','    // Accept plain quantities')+'\nfunction isEan13Mode(){return false} function isEan13ThenMode(){return false}',ctx);
+ for(const level of ['1','2','3','4'])for(const qty of ['6','12','120','1,200','99,999']){
+   const svg=ctx.labelSvg({gtinLevel:level,gtin13:r.ean,qty,title:'A',subtitle:'B',thaiName:'C',location:'THA'});
+   const g=ctx.gtinArtworkGeometry(level);a.ok(svg.includes('text-anchor="end"'));a.ok(svg.includes('x="'+g.right+'" y="'+g.top+'"'));a.ok(svg.includes(r.ean+' x '+qty));a.ok(svg.includes('data-max-width="'+(g.bearer[2]-4)+'"'));a.equal(svg.includes('>A</text>'),Number(level)>=3);
+ }
+});
