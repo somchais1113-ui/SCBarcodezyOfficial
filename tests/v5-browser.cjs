@@ -95,6 +95,7 @@ async function mockGooglePage(){
  const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
  await context.addInitScript(()=>{window.google={accounts:{oauth2:{initTokenClient:cfg=>({requestAccessToken:()=>cfg.callback({access_token:'qa-token',expires_in:3600})}),hasGrantedAllScopes:()=>true,revoke:()=>{}}}};});
  await context.route('https://sheets.googleapis.com/**',route=>route.fulfill({status:403,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'authorization'},json:{error:'mock Sheet unavailable'}}));
+ await context.route('https://jgyzpnkeqwfgbodkzqxq.supabase.co/**',route=>route.fulfill({status:503,json:{error:'QA offline'},headers:{'access-control-allow-origin':'*','access-control-allow-headers':'apikey,authorization,content-type'}}));
  await context.route('https://www.googleapis.com/**',async route=>{
   const req=route.request(),url=new URL(req.url()),headers={'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,OPTIONS'};
   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
@@ -122,5 +123,15 @@ assert.equal(await p2.locator('#pdSources').getByText('QA only',{exact:true}).is
 await qa1.context.close();await qa2.context.close();
 console.log('Smart Database 2.0: three-card mobile layout, reload persistence, private snapshot and fresh-browser restore passed (mock Google API).');
 
+const sharedContext=await browser.newContext({viewport:{width:390,height:844}});
+const centralUrl='https://jgyzpnkeqwfgbodkzqxq.supabase.co/**';
+const sharedRecord={item:'000123',ean:'9900012001235',brand:'DEMO',title:'QA TITLE',thai:'QA TH',english:'QA EN',country:'CHN',gtin3:'39900012001236',qty3:'120',gtin4:'49900012001233',qty4:'1200'};
+await sharedContext.route(centralUrl,route=>route.fulfill({json:[{revision:1,updated_at:'2026-12-23T00:00:00Z',sources:[{id:'shared:synthetic',name:'QA',records:[sharedRecord]}]}],headers:{'access-control-allow-origin':'*','access-control-allow-headers':'apikey'}}));
+const sp=await sharedContext.newPage();await sp.goto(base+'barcode.html',{waitUntil:'load'});await sp.waitForFunction(()=>document.querySelector('#pdCount')?.textContent.includes('ฐานข้อมูลกลาง'));assert.equal(await sp.locator('#pdEnabled').isChecked(),true);
+await sp.locator('#gtinLevel').selectOption('3');await sp.locator('#gtin13').fill('000123');await sp.waitForFunction(()=>document.querySelector('#pdSingleResult')?.textContent.includes('9900012001235'));
+await sp.locator('#pdModeBtn').click();assert.equal(await sp.locator('#pdLocalTools').isVisible(),false);assert.equal(await sp.locator('#pdCentralPublish').isDisabled(),true);
+await sharedContext.unroute(centralUrl);await sharedContext.route(centralUrl,route=>route.abort());await sp.reload();await sp.waitForFunction(()=>document.querySelector('#pdCount')?.textContent.includes('ฐานข้อมูลกลาง'));await sp.locator('#pdModeBtn').click();await sp.locator('#pdCentralMode').click();assert.equal(await sp.locator('#pdLocalTools').isVisible(),true);await sharedContext.close();
+console.log('Shared guest lookup, read-only controls and offline cache passed.');
 assert.deepEqual(errors,[]);console.log('V5 browser layout, theme, locale and all tool entry checks passed.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+
