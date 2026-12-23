@@ -124,6 +124,7 @@ await qa1.context.close();await qa2.context.close();
 console.log('Smart Database 2.0: three-card mobile layout, reload persistence, private snapshot and fresh-browser restore passed (mock Google API).');
 
 const sharedContext=await browser.newContext({viewport:{width:390,height:844}});
+await sharedContext.addInitScript(()=>{const req=indexedDB.open('SCBarcodezyProductData_v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('sources',{keyPath:'id'});req.onsuccess=()=>{window.qaOldDatabase=req.result;};});
 const centralUrl='https://jgyzpnkeqwfgbodkzqxq.supabase.co/**';
 const sharedRecord={item:'000123',ean:'9900012001235',brand:'DEMO',title:'QA TITLE',thai:'QA TH',english:'QA EN',country:'CHN',gtin3:'39900012001236',qty3:'120',gtin4:'49900012001233',qty4:'1200'};
 await sharedContext.route(centralUrl,route=>route.fulfill({json:[{revision:1,updated_at:'2026-12-23T00:00:00Z',sources:[{id:'shared:synthetic',name:'QA',records:[sharedRecord]}]}],headers:{'access-control-allow-origin':'*','access-control-allow-headers':'apikey'}}));
