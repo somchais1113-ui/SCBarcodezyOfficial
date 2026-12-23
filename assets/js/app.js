@@ -118,7 +118,7 @@ QTM BALL PEN 0.5 MM BLACK`,
     function buildITF14FromGTIN13(gtin13, level) { const unit=onlyDigits(gtin13), indicator=String(level); if (!isValidGtin(unit,13)) throw new Error("GTIN-13 ต้องมี 13 หลักและ Check Digit ถูกต้อง"); if (!/^[234]$/.test(indicator)) throw new Error("เลือก Level 2, 3 หรือ 4"); const body=indicator+unit.slice(0,12); return body+calcCheckDigit(body); }
     function getITF14(data) { const manual=onlyDigits(data.manualItf14); if (manual) { if (!isValidGtin(manual,14)) throw new Error("Manual ITF-14 ต้องมี 14 หลักและ Check Digit ถูกต้อง"); return {value:manual, source:"manual", valid:true}; } return {value:buildITF14FromGTIN13(data.gtin13,data.gtinLevel),source:"generated",valid:true}; }
 
-    function collectData() { return { title:byId("title").value, subtitle:byId("subtitle").value, thaiName:byId("thaiName").value, gtin13:byId("gtin13").value, gtinLevel:byId("gtinLevel").value, manualItf14:byId("manualItf14").value, location:byId("location").value, qty:byId("qty").value, grossWeight:byId("grossWeight").value, lotNo:byId("lotNo").value, ean13ThenEnName:byId("ean13ThenEnName")?.value||"", ean13ThenThName:byId("ean13ThenThName")?.value||"" }; }
+    function collectData() { const raw = { title:byId("title").value, subtitle:byId("subtitle").value, thaiName:byId("thaiName").value, gtin13:byId("gtin13").value, gtinLevel:byId("gtinLevel").value, manualItf14:byId("manualItf14").value, location:byId("location").value, qty:byId("qty").value, grossWeight:byId("grossWeight").value, lotNo:byId("lotNo").value, ean13ThenEnName:byId("ean13ThenEnName")?.value||"", ean13ThenThName:byId("ean13ThenThName")?.value||"" }; return window.SCProductData?.isEnabled() ? window.SCProductData.single(raw) : raw; }
     const BATCH_FIELDS = {
       title:["batchTitleList","ชื่อบรรทัดใหญ่"], subtitle:["batchSubtitleList","ชื่ออังกฤษ"], thaiName:["batchThaiNameList","ชื่อไทย"],
       gtin13:["batchGtin13List","GTIN"], manualItf14:["batchItf14List","Manual ITF-14"], location:["batchLocationList","LOCATION"], qty:["batchQtyList","QTY"], grossWeight:["batchGrossWeightList","G.W."], lotNo:["batchLotNoList","LOT NO."],
@@ -127,6 +127,7 @@ QTM BALL PEN 0.5 MM BLACK`,
     function listFrom(id) { const text=byId(id)?.value || ""; if (!text.trim()) return []; const clean=text.replace(/\r/g,"").replace(/\n$/,""); return clean.split("\n").map(x=>x.trim()); }
     function pickValue(list,index,fallback) { return list.length===0 ? fallback : list.length===1 ? list[0] : (list[index] ?? ""); }
     function parseBatchItems() {
+      if (window.SCProductData?.isEnabled()) return window.SCProductData.batch();
       const fallback=collectData(), gtinLevel=byId("batchGtinLevel").value;
       const keys=isEan13ThenMode(gtinLevel)?["gtin13","ean13ThenEnName","ean13ThenThName"]:isEan13Mode(gtinLevel)?["gtin13"]:Object.keys(BATCH_FIELDS).filter(k=>!k.startsWith("ean13Then"));
       const lists=Object.fromEntries(keys.map(k=>[k,listFrom(BATCH_FIELDS[k][0])])), errors=[];
@@ -415,6 +416,7 @@ QTM BALL PEN 0.5 MM BLACK`,
     // Accept plain quantities and correctly grouped thousands; keep the entered label text.
     const quantityPattern = /^(?:[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)$/;
     function validateData(data) {
+      if (data._smartIssues?.length) return [...data._smartIssues];
       const issues=[];
       try { if(isEan13Mode(data.gtinLevel)) normalizeEAN13(data.gtin13); else {if(!isValidGtin(data.gtin13,13)) issues.push("GTIN-13 ต้องมี 13 หลักและ Check Digit ถูกต้อง"); getITF14(data);} } catch(e) {issues.push(e.message);}
       if(isEan13ThenMode(data.gtinLevel)) {if(!String(data.ean13ThenEnName||"").trim()) issues.push("กรอกชื่อสินค้า EN");if(!String(data.ean13ThenThName||"").trim()) issues.push("กรอกชื่อสินค้า TH");}
@@ -475,7 +477,7 @@ QTM BALL PEN 0.5 MM BLACK`,
       const helpBatch = byId("ean13HelpBatch");
       if (helpBatch) {helpBatch.classList.toggle("hidden", !isEanBatch);helpBatch.textContent=isEan13ThenMode(levelBatch)?"EAN-13 TH/EN Batch — กรอก GTIN และชื่อทั้งสองภาษา ขนาด 80 × 34 mm":"วางเลขจาก Excel หนึ่งรหัสต่อบรรทัด ใส่ 12 หลักเพื่อคำนวณหลักตรวจสอบ หรือ 13 หลักเพื่อตรวจรหัส • ฉลาก 70 × 20 mm";} byId("batchThenFields").classList.toggle("hidden",!isEan13ThenMode(levelBatch));
     }
-    function update() { if(exportBusy)return; outlinedCache.clear();updateEan13UI();updateBatchControls();renderLabel(getPreviewData());updateExportButtons(); }
+    function update() { if(exportBusy)return; outlinedCache.clear();updateEan13UI();window.SCProductData?.syncUI();updateBatchControls();renderLabel(getPreviewData());updateExportButtons(); }
     function setMode(mode) {
       const previousMode = currentMode;
       currentMode = mode === "batch" ? "batch" : "single";
@@ -620,7 +622,8 @@ QTM BALL PEN 0.5 MM BLACK`,
       const singleBad=validateData(getPreviewData()).length>0 || (currentMode==="batch" && parseBatchItems().errors.length>0);
       let batchBad=false;try{batchForExport();}catch(e){batchBad=true;}
       document.querySelectorAll("#singleActions button").forEach(b=>b.disabled=exportBusy||!fontsReady||singleBad);
-      document.querySelectorAll("#batchActions button").forEach(b=>b.disabled=exportBusy||!fontsReady||(b.getAttribute("onclick").includes("exportCurrentPreviewPDF")?singleBad:batchBad));
+      const mixed=window.SCProductData?.isEnabled() && new Set(visibleBatch().selectedItems.map(d=>d.gtinLevel)).size>1;
+      document.querySelectorAll("#batchActions button").forEach(b=>{const action=b.getAttribute("onclick")||""; const sheet=/exportPrintSheetPDF|printCurrentSetSheet/.test(action);b.disabled=exportBusy||!fontsReady||(action.includes("exportCurrentPreviewPDF")?singleBad:batchBad)||(sheet&&mixed);b.title=sheet&&mixed?"Print Sheet ต้องเป็น Format เดียวกัน — ใช้ ZIP สำหรับหลาย Format":"";});
     }
     async function runExport(title,action) {
       if(exportBusy)return;
@@ -694,7 +697,7 @@ QTM BALL PEN 0.5 MM BLACK`,
       if(cols<1||rows<1)throw new Error("ขนาดฉลากใหญ่กว่าพื้นที่พิมพ์");
       return {paper,cell,gap,margin,cols,rows,perPage:cols*rows};
     }
-    function sheetItems(){if(currentMode==="batch")return batchForExport();return {selectedItems:[{...assertValid(collectData())}],start:0,end:1};}
+    function sheetItems(){if(currentMode==="batch"){const batch=batchForExport();if(new Set(batch.selectedItems.map(d=>d.gtinLevel)).size>1)throw new Error("Print Sheet ต้องใช้ Barcode Format เดียวกันทั้งชุด — เลือก Level เดียวกัน หรือส่งออก ZIP แยก Artwork");return batch;}return {selectedItems:[{...assertValid(collectData())}],start:0,end:1};}
     function exportPrintSheetPDF(){return runExport("กำลังสร้าง Print Sheet PDF",async()=>{
       const {selectedItems:items,start,end}=sheetItems(),layout=sheetLayout(items[0].gtinLevel),{paper,cell,gap,margin,cols,rows,perPage}=layout;
       const pdf=new window.jspdf.jsPDF({orientation:paper.orientation,unit:"mm",format:paper.paper.toLowerCase(),compress:true});const pages=Math.ceil(items.length/perPage);
@@ -723,3 +726,10 @@ QTM BALL PEN 0.5 MM BLACK`,
     loadSample();
     if (new URLSearchParams(location.search).get("mode") === "batch") setMode("batch");
     ensureFonts().then(update).catch(e=>setStatus("bad","เตรียมแอปไม่สำเร็จ",e.message));
+
+    // Optional product-data layer. No product records or credentials are bundled.
+    window.SCBarcodezyRefresh = update;
+    const productDataScript = document.createElement("script");
+    productDataScript.src = new URL("product-data.js", document.currentScript.src).href;
+    productDataScript.onerror = () => console.warn("Smart Product Data unavailable; Manual mode remains available");
+    document.head.append(productDataScript);
