@@ -10,14 +10,18 @@
 <body>
 <header class="topbar">
   <div class="brand"><span class="logo"><span></span><span></span><span></span></span><div><strong>SC <em>Barcodezy</em></strong><small>GDB Connect</small></div></div>
-  <div class="top-right"><span class="status-dot"></span><span>Local mock · Phase 01</span><span class="version">V0.1.0</span></div>
+  <div class="top-right"><span class="status-dot"></span><span>Local mock · Phase 02A</span><span class="version">V0.2.0</span></div>
 </header>
 <main>
   <section class="hero">
     <div><div class="eyebrow">Product integration</div><h1>Smart Auto-Fill</h1><p>ค้นหาจาก Item Number ครั้งเดียว แล้วเติมข้อมูลตามระดับบรรจุภัณฑ์โดยอัตโนมัติ</p></div>
     <div class="mock-note"><span class="info-icon">i</span><div><strong>Sandbox · ข้อมูลจำลอง</strong><p>ยังไม่เชื่อมต่อ GDB จริง และไม่อนุญาตให้ส่งออกเพื่อผลิต</p></div></div>
   </section>
-  <div class="workbench">
+  <div class="mode-tabs" role="group" aria-label="โหมดค้นหา">
+    <button type="button" id="mode-single" aria-pressed="false">Single Lookup</button>
+    <button type="button" id="mode-batch" aria-pressed="true">Batch Lookup</button>
+  </div>
+  <div class="workbench" id="single-workbench" hidden>
     <section class="panel controls" aria-label="ค้นหาสินค้า">
       <div class="panel-head"><div><h2>ค้นหาสินค้า</h2><p>GDB Product Lookup</p></div><span class="pill neutral">Single lookup</span></div>
       <form id="lookup-form">
@@ -74,8 +78,55 @@
       </div>
     </section>
   </div>
+  <div class="workbench" id="batch-workbench">
+    <section class="panel controls" aria-label="ค้นหาหลายสินค้า">
+      <div class="panel-head"><div><h2>ค้นหาหลายสินค้า</h2><p>Batch Product Lookup</p></div></div>
+      <form id="batch-form">
+        <label for="batch-input">Item Numbers</label>
+        <textarea id="batch-input" rows="7" placeholder="800101&#10;000205" spellcheck="false" autocomplete="off">800101
+000205</textarea>
+        <p class="helper">วางจาก Excel/Sheets ได้ · คั่นด้วยบรรทัดใหม่ เว้นวรรค หรือจุลภาค · สูงสุด 50 รหัสต่อรอบ (ทดลอง)</p>
+        <p id="batch-input-note" class="helper" aria-live="polite"></p>
+        <div class="separator"></div>
+        <label>GTIN Level</label>
+        <div class="batch-levels">
+          <label><input type="checkbox" value="3" data-batch-level checked> LV3</label>
+          <label><input type="checkbox" value="4" data-batch-level checked> LV4</label>
+        </div>
+        <p class="helper">เลือกได้พร้อมกัน โดยใช้ข้อมูลสินค้าเพียงรายการเดียวต่อรหัส</p>
+        <button id="batch-search" type="submit" class="primary batch-search">ค้นหาทั้งหมด</button>
+      </form>
+      <div class="sample-group">
+        <label>กรณีทดสอบ</label>
+        <button type="button" class="batch-sample secondary" data-batch-example="pair">2 SKU · LV3 ขาด 1 รายการ</button>
+        <button type="button" class="batch-sample secondary" data-batch-example="mixed">หลาย SKU · ข้อมูลผิด / ซ้ำ / ไม่พบ</button>
+      </div>
+      <div class="separator"></div>
+      <div class="diagnostic-title"><h3>Diagnostics</h3><span class="pill neutral">Mock adapter</span></div>
+      <div class="diagnostics"><div><span>คำขอแบบ Batch</span><strong id="batch-requests">0</strong></div><div><span>เวลาค้นหา (Mock)</span><strong id="batch-latency">—</strong></div></div>
+      <p class="helper">ไม่ใช่การวัดความเร็ว GDB จริง</p>
+    </section>
+    <section class="panel output" aria-label="ผลการค้นหาหลายสินค้า">
+      <div class="panel-head"><div><h2>รายการ GTIN สำหรับ Artwork</h2><p>Batch Data Mapping · LV3 / LV4</p></div><span id="batch-status" class="pill neutral" role="status">รอค้นหา</span></div>
+      <div class="batch-stats">
+        <div><span>Item Numbers</span><strong id="stat-items">0</strong></div>
+        <div><span>GTIN ที่เลือก</span><strong id="stat-planned">0</strong></div>
+        <div class="stat-good"><span>พร้อมใช้ใน Demo</span><strong id="stat-ready">0</strong></div>
+        <div class="stat-bad"><span>ระงับ</span><strong id="stat-blocked">0</strong></div>
+      </div>
+      <p id="batch-empty" class="helper">กรอกรหัสสินค้าและกดค้นหาทั้งหมด</p>
+      <div id="batch-results" class="batch-results"></div>
+      <div id="batch-actions" hidden>
+        <label id="batch-partial-row" class="partial-choice" hidden><input type="checkbox" id="batch-partial"> ยืนยันใช้เฉพาะรายการที่ผ่าน และระบุรายการที่ถูกระงับใน JSON</label>
+        <div class="action-row"><span class="watermark batch-watermark">DEMO ONLY · NOT FOR PRODUCTION</span><button type="button" id="batch-copy" class="secondary" disabled>คัดลอก JSON ตัวอย่าง</button></div>
+        <p id="batch-feedback" class="helper" role="status"></p>
+        <textarea id="batch-payload" rows="6" readonly hidden aria-label="ข้อมูล JSON ตัวอย่าง"></textarea>
+      </div>
+    </section>
+  </div>
   <footer>SC Barcodezy · Integration Sandbox <span>ไม่มีข้อมูลจริง ไม่มีการล็อกอิน ไม่มี Production Export</span></footer>
 </main>
 <script type="module" src="./app.mjs"></script>
+<script type="module" src="./batch-app.mjs"></script>
 </body>
 </html>

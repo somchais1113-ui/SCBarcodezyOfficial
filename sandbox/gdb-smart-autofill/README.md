@@ -38,3 +38,12 @@ Display-label mapping is agreed, not actual database/API names. Phase 02 must di
 - Cross-SKU race and stale-data reset verified.
 - Mock latency is labeled separately from actual GDB observations.
 - No credentials or real business data in this repository folder.
+
+## Phase 02A — Batch Lookup (V0.2.0)
+- Batch mode is the default; Single Lookup remains available with LV2–LV4.
+- Paste Item Numbers separated by whitespace, comma or semicolon (pilot limit 50 unique codes per run; over-limit input is rejected). Leading zeroes stay intact. Duplicate pasted codes are counted and deduplicated; duplicate source records are blocked.
+- Select LV3 and LV4 independently or together. One mock bulk adapter request returns exact product records, keyed by code; current selected levels are derived from those records without re-querying.
+- A missing, duplicate, mismatched or malformed response cannot be mapped to another SKU. Invalid entries and incomplete levels remain visible as blocked. Late results are discarded if input changes.
+- Mock output count is per SKU × selected level. Demo 800101 + 000205: four requested outputs, three ready, one blocked (000205 LV3). Partial payload requires explicit acknowledgement and includes exclusion reasons. No actual artwork or production export.
+- Batch adapter contract: `lookupMany(codes)` returns an array of `{code,status,record?}` results, one per requested code. UI mock request count is not evidence that the actual CRM supports equivalent bulk queries. Phase 02B needs to test API capability, field metadata, security and latency in the real environment.
+- Run all unit tests: `node --test tests/*.test.mjs`. The optional browser smoke test supports batch and single.

@@ -76,17 +76,21 @@ export function mapProduct(record, level) {
 export function createMockAdapter(records) {
   let calls = 0;
   const copy = value => JSON.parse(JSON.stringify(value));
+  function find(value) {
+    const key = normalizeCode(value);
+    if (!validItemCode(key)) return {status:'invalid'};
+    const hits = records.filter(r => normalizeCode(r.itemNumber) === key);
+    if (!hits.length) return {status:'not-found'};
+    if (hits.length > 1) return {status:'duplicate'};
+    return {status:'found', record:copy(hits[0])};
+  }
   return {
     kind: 'mock',
     get calls() { return calls; },
-    async lookup(value) {
+    async lookup(value) { calls += 1; return find(value); },
+    async lookupMany(codes) {
       calls += 1;
-      const key = normalizeCode(value);
-      if (!validItemCode(key)) return {status:'invalid'};
-      const hits = records.filter(r => normalizeCode(r.itemNumber) === key);
-      if (!hits.length) return {status:'not-found'};
-      if (hits.length > 1) return {status:'duplicate'};
-      return {status:'found', record:copy(hits[0])};
+      return codes.map(code => ({code:normalizeCode(code), ...find(code)}));
     }
   };
 }

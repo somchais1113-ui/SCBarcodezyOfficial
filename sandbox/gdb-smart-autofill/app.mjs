@@ -80,4 +80,5 @@ $('copy').addEventListener('click',async()=>{
   catch{$('copy-feedback').textContent='เบราว์เซอร์ไม่อนุญาตให้เข้าถึง Clipboard';}
 });
 session.setCode($('item-code').value);
-await session.lookup();
+// Initialize on first open; Batch mode does not perform a hidden single lookup.
+$('mode-single').addEventListener('click',()=>{if(session.state.status==='idle')session.lookup();},{once:true});
