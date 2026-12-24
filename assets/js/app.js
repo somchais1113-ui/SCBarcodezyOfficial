@@ -751,9 +751,9 @@ QTM BALL PEN 0.5 MM BLACK`,
     Object.assign(window,{setMode,loadSample,loadBatchSample,loadEan13Sample,fillBatchFromCurrentForm,selectBatchItem,prevBatchItem,nextBatchItem,prevBatchPage,nextBatchPage,downloadPNGPreview,downloadJPGPreview,downloadEditableSVG,downloadOutlinedSVG,exportSupplierPDF,exportCurrentPreviewPDF,exportPrintSheetPDF,downloadBatchZip,downloadBatchOutlinedSvgZip,printCurrentSetSheet});
     let inputTimer;
     document.querySelectorAll("input,select,textarea").forEach(el=>{el.addEventListener("input",()=>{clearTimeout(inputTimer);inputTimer=setTimeout(update,120);});el.addEventListener("change",()=>{clearTimeout(inputTimer);update();});});
-    const directPreview=new URLSearchParams(location.search).get("workspace")==="direct-preview";
+    const directPreview=["direct-preview","direct-company-pilot"].includes(new URLSearchParams(location.search).get("workspace"));
     if(directPreview){
-      window.SCProductData={isEnabled:()=>true,single:raw=>({...raw,_smartIssues:["กำลังเตรียมข้อมูลทดสอบ"]}),batch:()=>({items:[],errors:["กำลังเตรียมข้อมูลทดสอบ"],lists:{}}),syncUI:()=>{}};
+      window.SCProductData={isEnabled:()=>true,single:raw=>({...raw,_smartIssues:["กำลังเตรียมข้อมูลที่ได้รับสิทธิ์"]}),batch:()=>({items:[],errors:["กำลังเตรียมข้อมูลที่ได้รับสิทธิ์"],lists:{}}),syncUI:()=>{}};
       update();
     }else loadSample();
     if (new URLSearchParams(location.search).get("mode") === "batch") setMode("batch");
