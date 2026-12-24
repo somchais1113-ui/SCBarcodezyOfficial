@@ -751,9 +751,15 @@ QTM BALL PEN 0.5 MM BLACK`,
     Object.assign(window,{setMode,loadSample,loadBatchSample,loadEan13Sample,fillBatchFromCurrentForm,selectBatchItem,prevBatchItem,nextBatchItem,prevBatchPage,nextBatchPage,downloadPNGPreview,downloadJPGPreview,downloadEditableSVG,downloadOutlinedSVG,exportSupplierPDF,exportCurrentPreviewPDF,exportPrintSheetPDF,downloadBatchZip,downloadBatchOutlinedSvgZip,printCurrentSetSheet});
     let inputTimer;
     document.querySelectorAll("input,select,textarea").forEach(el=>{el.addEventListener("input",()=>{clearTimeout(inputTimer);inputTimer=setTimeout(update,120);});el.addEventListener("change",()=>{clearTimeout(inputTimer);update();});});
-    loadSample();
+    const directPreview=new URLSearchParams(location.search).get("workspace")==="direct-preview";
+    if(directPreview){
+      window.SCProductData={isEnabled:()=>true,single:raw=>({...raw,_smartIssues:["กำลังเตรียมข้อมูลทดสอบ"]}),batch:()=>({items:[],errors:["กำลังเตรียมข้อมูลทดสอบ"],lists:{}}),syncUI:()=>{}};
+      update();
+    }else loadSample();
     if (new URLSearchParams(location.search).get("mode") === "batch") setMode("batch");
-    ensureFonts().then(update).catch(e=>setStatus("bad","เตรียมแอปไม่สำเร็จ",e.message));
+    const engineFonts=ensureFonts().then(update);
+    engineFonts.catch(e=>setStatus("bad","เตรียมแอปไม่สำเร็จ",e.message));
+    if(directPreview)window.SCBarcodezyEngineReady=engineFonts;
 
     // Optional product-data layer. No product records or credentials are bundled.
     window.SCBarcodezyRefresh = update;
@@ -761,7 +767,7 @@ QTM BALL PEN 0.5 MM BLACK`,
     // Only load the optional database module when running as a real external script.
     if (document.currentScript?.src) {
       const productDataScript = document.createElement("script");
-      productDataScript.src = new URL("product-data.js", document.currentScript.src).href;
+      productDataScript.src = new URL(directPreview?"direct-catalog-preview.js":"product-data.js", document.currentScript.src).href;
       productDataScript.onerror = () => console.warn("Smart Product Data unavailable; Manual mode remains available");
       document.head.append(productDataScript);
     }
