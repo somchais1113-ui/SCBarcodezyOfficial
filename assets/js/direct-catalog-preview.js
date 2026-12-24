@@ -30,6 +30,7 @@ function batch(){
  return {items:codes.slice(0,300).map((c,i)=>{const d=find(c,level,{grossWeight:w.length===1?w[0]:w[i]||"",lotNo:l.length===1?l[0]:l[i]||""});if(d.gtin13){if(seen.has(d.gtin13))d._smartIssues.push("EAN ซ้ำ");seen.add(d.gtin13);}return d;}),errors,lists:{gtin13:codes}};
 }
 function set(el,value){if(!el)return;if(el.tagName==="SELECT"&&![...el.options].some(x=>x.value===value))el.add(new Option(value||"—",value));el.value=value;}
+$("gtin13").value="";$("batchGtin13List").value="";
 const banner=document.createElement("div");banner.style.cssText="background:#fff3c9;color:#663d00;border:1px solid #d9bc70;padding:12px;border-radius:10px;margin:12px 0;font-size:14px";banner.setAttribute("role","status");banner.id="directCatalogStatus";
 banner.textContent="DIRECT PREVIEW · TEST ONLY – NOT FOR PRINT · กำลังเตรียมข้อมูลจำลอง";
 document.querySelector(".mode-grid").after(banner);

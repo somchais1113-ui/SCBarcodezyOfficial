@@ -13,8 +13,9 @@ try{
  const times=[];
  times.push(await click(0,'barcode.html','single'));
  const frame=page.frameLocator('iframe[title="Barcode Generator — test"]');
+ assert.equal(await frame.locator('#gtin13').inputValue(),'');
  await frame.locator('#gtin13').fill('000101');await frame.locator('#title').evaluate(e=>e.value).then(x=>{/* update debounce */});
- await frame.locator('#label-container svg').waitFor();assert.equal(await frame.locator('#title').inputValue(),'TEST ONLY – NOT FOR PRINT');
+ await frame.locator('#label-container > svg').waitFor();assert.equal(await frame.locator('#title').inputValue(),'TEST ONLY – NOT FOR PRINT');
  let docLoads=loads.get(base+'barcode.html?workspace=direct-preview');
  await panel.locator('button').click();
  times.push(await click(1,'barcode.html','batch'));
