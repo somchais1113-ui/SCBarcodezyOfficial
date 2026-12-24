@@ -23,6 +23,7 @@ jobs:
         run: |
           python3 -m http.server 8765 >/tmp/scbarcodezy-http.log 2>&1 &
           node tests/v5-browser.cjs
+          node tests/direct-workspace-preview.cjs
       - name: Existing production engine checks
         run: |
           node tests/regression.cjs
