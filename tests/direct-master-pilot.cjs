@@ -21,4 +21,28 @@ const root=process.env.DIRECT_TEST_URL||"http://127.0.0.1:8765/",scope="openid e
  await panel.locator("button").click();revStatus="STAGED";await top.getByRole("button",{name:"ตรวจข้อมูลล่าสุด"}).click();await top.getByText(/หยุดการใช้งาน: ไม่มี Revision/).waitFor();assert.equal(calls.length,3,"Staged revision never fetched");
  await p.locator(".v5-tool-actions .v5-btn").nth(1).click();await frame.locator("#directBatchStatus").filter({hasText:"10 รายการ · ผ่าน 0 · ระงับ 10"}).waitFor();assert.equal(await frame.locator('button[onclick="downloadBatchZip(\'svg\')"]').isDisabled(),true);assert.deepEqual(errors,[]);
  console.log("Master direct mocked browser: 100 items, 10/10 batch, zero per-code network calls, STAGED blocks exports. NOT real OAuth.");
-}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1});
+}finally{await browser.close();}})().then(concurrentSyntheticCatalogQA).catch(e=>{console.error(e);process.exitCode=1});
+
+async function concurrentSyntheticCatalogQA(){
+ const http=require("node:http"),{createHash}=require("node:crypto");
+ const sum=s=>{let n=0;for(let i=s.length-1,j=0;i>=0;i--,j++)n+=Number(s[i])*(j%2?1:3);return s+(10-n%10)%10;};
+ const data=Array.from({length:511},(_,i)=>{const row=rows[0].slice(),item=String(i+1).padStart(6,"0"),ean=sum("200000"+item);row[1]=item;row[2]=ean;row[7]="Synthetic product "+item;row[16]=sum("3"+ean.slice(0,-1));row[17]=String(i+1);row[23]="1:"+String(i+2);return row;});
+ const digest=createHash("sha256").update(JSON.stringify(data)).digest("base64url"), pointerLog=log();
+ pointerLog[1][4]=pointerLog[1][5]=pointerLog[1][10]=String(data.length);pointerLog[1][13]=digest;
+ let calls=0,active=0,peak=0;
+ const server=http.createServer((req,res)=>{calls++;active++;peak=Math.max(peak,active);const value=req.url==="/header"?{log:pointerLog,heads:[core.masterHeaders]}:req.url==="/rows"?{data}:null;setTimeout(()=>{res.writeHead(value?200:404,{"Content-Type":"application/json"});res.end(JSON.stringify(value));active--;},30);});
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ try {
+  const url="http://127.0.0.1:"+server.address().port, started=performance.now();
+  const results=await Promise.all(Array.from({length:50},async(_,session)=>{
+   const t=performance.now(), home=await fetch(root);assert.equal(home.status,200);await home.text();
+   const h=await (await fetch(url+"/header")).json(), p=core.masterPointer(h.log,h.heads,{minItems:511});
+   const b=await (await fetch(url+"/rows")).json();assert.equal(createHash("sha256").update(JSON.stringify(b.data)).digest("base64url"),p.hash);
+   const catalog=core.masterBuild(b.data,p),map=new Map(catalog.rows.map(r=>[r.item,r]));
+   const warm=performance.now();for(let i=0;i<100;i++){const expected=data[(session*7+i)%data.length],actual=map.get(expected[1]);assert.equal(actual.ean,expected[2]);assert.equal(actual.levels[3].gtin,expected[16]);assert.equal(actual.levels[3].qty,expected[17]);}return {load:performance.now()-t,lookup:performance.now()-warm};
+  }));
+  assert.equal(calls,100,"Two mock data reads per client, no per-item reads");
+  const percentile=(xs,p)=>Math.round(xs.slice().sort((a,b)=>a-b)[Math.ceil(xs.length*p)-1]*100)/100;
+  console.log("SYNTHETIC CONCURRENCY: 50/50 parallel HTTP clients, 511 items, 5000/5000 validated lookup records, 100 mock data reads, peak "+peak+" concurrent mock requests; load p50/p95 ms "+percentile(results.map(r=>r.load),.5)+"/"+percentile(results.map(r=>r.load),.95)+"; lookup p50/p95 ms "+percentile(results.map(r=>r.lookup),.5)+"/"+percentile(results.map(r=>r.lookup),.95)+"; whole test "+Math.round(performance.now()-started)+"ms. Local static HTTP + mock Sheets, not 50 browsers or live Google OAuth.");
+ }finally{await new Promise(resolve=>server.close(resolve))}
+}
