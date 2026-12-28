@@ -21,6 +21,24 @@ async function refresh(){
   const user=await googleGet("https://openidconnect.googleapis.com/v1/userinfo",current);
   if(user.email_verified!==true||String(user.email).toLowerCase()!==c.ownerEmail)throw Error("บัญชีไม่ตรงกับเจ้าของที่อนุญาต");
   const base="https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(c.sourceId);
+  if(c.format==="master-v1"){
+   const p=new URLSearchParams({majorDimension:"ROWS",valueRenderOption:"FORMATTED_VALUE"});
+   p.append("ranges","'SYNC_LOG'!A1:N");p.append("ranges","'PRODUCT_MASTER'!A1:X1");
+   const info=await googleGet(base+"/values:batchGet?"+p,current);
+   const ptr=CORE.masterPointer(info.valueRanges?.[0]?.values||[],info.valueRanges?.[1]?.values||[],{minItems:c.minItems});
+   const args=new URLSearchParams({majorDimension:"ROWS",valueRenderOption:"FORMATTED_VALUE"});
+   args.append("ranges","'PRODUCT_MASTER'!A"+ptr.first+":X"+ptr.last);
+   const data=await googleGet(base+"/values:batchGet?"+args,current),raw=CORE.masterValues(data.valueRanges?.[0]?.values||[],ptr);
+   const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(raw))));
+   const actual=btoa(String.fromCharCode(...digest)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+   if(actual!==ptr.hash.replace(/=+$/,""))throw Error("Master hash ไม่ตรง — ระงับสร้าง Barcode");
+   if(epoch!==current||!sessionValid())return;
+   const result=CORE.masterBuild(raw,ptr);const newItems=new Set(result.itemList);if(previousItems.some(x=>!newItems.has(x)))throw Error("พบ Item หายไปจาก Revision ก่อนหน้า");
+   previousItems=result.itemList;delete result.itemList;
+   onData({...result,checkedAt:new Date().toISOString(),revision:++revision,expiresAt:expires});
+   onStatus(result.items+" สินค้า · "+result.ean+" EAN · Master "+ptr.revision+" · ตรวจต้นทาง "+new Date(ptr.sourceCheckedAt).toLocaleString("th-TH",{timeZone:"Asia/Bangkok"}));
+   return;
+  }
   const meta=await googleGet(base+"?fields=sheets(properties(sheetId,title))",current);
   const available=new Map((meta.sheets||[]).map(x=>[x.properties.sheetId,x.properties.title]));
   const groups=await Promise.all(c.tabs.map(async t=>{

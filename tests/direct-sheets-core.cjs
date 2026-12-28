@@ -17,3 +17,19 @@ assert.throws(()=>core.build([tab([a])],{minItems:2}));assert.throws(()=>core.bu
 assert.deepEqual(core.ranges({fields:{item:[27,"Item"]}},"O'Brien"),["'O''Brien'!AA:AA"]);
 assert.throws(()=>core.config({clientId:"bad",sourceId:"bad",ownerEmail:"wrong"}));
 console.log("Direct Sheets core passed: exact mappings, duplicate EAN/Item, packaging conflicts, scope config and missing records blocked.");
+
+const fx=require("./direct-master-fixture.cjs");
+assert.equal(core.config(fx.config).format,"master-v1");
+const pointer=core.masterPointer(fx.log(),[core.masterHeaders],{minItems:100});
+assert.equal(pointer.first,fx.start);assert.equal(pointer.last,fx.start+99);
+const master=core.masterBuild(fx.rows,pointer);
+assert.equal(master.items,100);assert.equal(master.rows[0].item,"000001");assert.equal(master.rows[99].levels[3].qty,"100");assert.deepEqual(master.rows[0].levels[2],{});
+const staged=fx.log();staged[1][2]="STAGED";assert.throws(()=>core.masterPointer(staged,[core.masterHeaders]));
+const fail=fx.log();fail.push([fx.stamp(),"changed","FAILED"]);assert.throws(()=>core.masterPointer(fail,[core.masterHeaders]));
+const pending=fx.log();pending.push([fx.stamp(),"new","STAGED"]);assert.throws(()=>core.masterPointer(pending,[core.masterHeaders]));
+const stale=fx.log();stale[1][0]="2020-01-01 00:00:00";assert.throws(()=>core.masterPointer(stale,[core.masterHeaders]));
+const badQty=fx.rows.map(r=>[...r]);badQty[0][17]="0";assert.throws(()=>core.masterBuild(badQty,pointer));
+assert.throws(()=>core.masterBuild(fx.rows.slice(1),pointer));
+const dup=fx.rows.map(r=>[...r]);dup[1]=[...dup[0]];assert.throws(()=>core.masterBuild(dup,pointer));
+const dupGTIN=fx.rows.map(r=>[...r]);dupGTIN[1][16]=dupGTIN[0][16];assert.deepEqual(core.masterBuild(dupGTIN,pointer).rows[0].levels[3],{});
+console.log("Master schema checks passed: 100 identities, active pointer, missing/stale/failed/staged revision, quantity, duplicates and leading zero protection.");

@@ -26,6 +26,7 @@ jobs:
           node tests/direct-workspace-preview.cjs
           node tests/direct-sheets-core.cjs
           node tests/direct-company-pilot.cjs
+          node tests/direct-master-pilot.cjs
       - name: Existing production engine checks
         run: |
           node tests/regression.cjs

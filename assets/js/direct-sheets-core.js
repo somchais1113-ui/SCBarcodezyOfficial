@@ -5,7 +5,8 @@ const text=v=>String(v??"").trim(),norm=s=>text(s).replace(/\s+/g," ").toLowerCa
 function valid(s,n){if(!new RegExp("^\\d{"+n+"}$").test(s)||/^0+$/.test(s))return false;let sum=0;for(let i=s.length-2,j=0;i>=0;i--,j++)sum+=Number(s[i])*(j%2?1:3);return (10-sum%10)%10===Number(s.slice(-1));}
 const keys=new Set(["item","ean","eanAlt","thai","english","country","title","productName",...["q","g","a"].flatMap(x=>[1,2,3,4].map(n=>x+n))]);
 function config(v){
- if(!v||typeof v!=="object"||!/^\d+-[a-z0-9_-]+\.apps\.googleusercontent\.com$/i.test(text(v.clientId))||!/^[-_A-Za-z0-9]{20,150}$/.test(text(v.sourceId))||!/^\S+@dhas\.com$/i.test(text(v.ownerEmail))||!Array.isArray(v.tabs)||v.tabs.length<1||v.tabs.length>20)throw Error("กรอก OAuth client, แหล่งข้อมูลและบัญชีเจ้าของให้ถูกต้อง");
+ if(!v||typeof v!=="object"||!/^\d+-[a-z0-9_-]+\.apps\.googleusercontent\.com$/i.test(text(v.clientId))||!/^[-_A-Za-z0-9]{20,150}$/.test(text(v.sourceId))||!/^\S+@dhas\.com$/i.test(text(v.ownerEmail))||(v.format!=="master-v1"&&(!Array.isArray(v.tabs)||v.tabs.length<1||v.tabs.length>20)))throw Error("กรอก OAuth client, แหล่งข้อมูลและบัญชีเจ้าของให้ถูกต้อง");
+ if(v.format==="master-v1"){const minItems=Number(v.minItems||1);if(!Number.isSafeInteger(minItems)||minItems<1||minItems>50000)throw Error("ยอดข้อมูลขั้นต่ำไม่ถูกต้อง");return {format:"master-v1",clientId:text(v.clientId),sourceId:text(v.sourceId),ownerEmail:text(v.ownerEmail).toLowerCase(),minItems};}
  const ids=new Set(),tabs=v.tabs.map(tab=>{
   if(!Number.isSafeInteger(tab.id)||tab.id<0||ids.has(tab.id)||!tab.fields||typeof tab.fields!=="object")throw Error("การจับคู่แท็บไม่ถูกต้อง");
   ids.add(tab.id);const fields={};for(const [k,f] of Object.entries(tab.fields)){if(!keys.has(k)||!Array.isArray(f)||f.length!==2||!Number.isSafeInteger(f[0])||f[0]<1||f[0]>1000||!text(f[1]))throw Error("การจับคู่คอลัมน์ไม่ถูกต้อง");fields[k]=[f[0],text(f[1])];}
@@ -50,5 +51,40 @@ function build(tabs,{minItems=1,previousItems=[]}={}){
  for(const r of rows)for(let n=1;n<=4;n++)if(r.levels[n].gtin&&gtins.get(r.levels[n].gtin).size>1)r.levels[n]={};
  return{rows,items:groups.size,ean:owners.size,tabs:tabs.length,ambiguous,missingEAN,quarantine,packWarnings,conflicts,itemList:[...groups.keys()].sort()};
 }
-return{config,ranges,build,valid};
+
+const masterHeaders=["revision","item_number","ean13","identity_status","brand","short_name","name_th","name_en","product_name","country","gtin_lv1","qty_lv1","lv1_status","gtin_lv2","qty_lv2","lv2_status","gtin_lv3","qty_lv3","lv3_status","gtin_lv4","qty_lv4","lv4_status","ean_status","source_rows"];
+const logHeaders=["time_ict","revision","status","source_hash","items","distinct_ean","mapped_tabs","total_tabs","quarantined_rows","pack_warnings","master_rows","note","master_start_row","master_sha256"];
+const same=(a,b)=>Array.isArray(a)&&a.length>=b.length&&b.every((x,i)=>a[i]===x);
+function masterPointer(log,heads,{minItems=1,now=Date.now()}={}){
+ if(!same(log?.[0],logHeaders)||!same(heads?.[0],masterHeaders))throw Error("Master ยังไม่พร้อมเผยแพร่หรือหัวคอลัมน์เปลี่ยน");
+ const calls=log.slice(1).filter(r=>r.some(x=>text(x)));const last=calls[calls.length-1],active=[...calls].reverse().find(r=>r[2]==="ACTIVE");
+ if(!active||!last||!["ACTIVE","UNCHANGED"].includes(last[2])||last[1]!==active[1]||last[3]!==active[3])throw Error("ไม่มี Revision ที่อนุมัติและตรวจล่าสุด หรือมีข้อมูลรอตรวจ");
+ const [time,revision,,sourceHash,it,ean,tabs,total,,,count,,start,hash]=active;
+ const items=Number(it),codes=Number(ean),length=Number(count),first=Number(start),mapped=Number(tabs),all=Number(total);
+ const asOf=Date.parse(String(last[0]).replace(" ","T")+"+07:00");
+ if(!revision||!sourceHash||!Number.isFinite(asOf)||asOf>now+30000||now-asOf>36*3600000||!Number.isSafeInteger(items)||items<minItems||items>50000||!Number.isSafeInteger(codes)||codes<1||!Number.isSafeInteger(length)||length<items||length>50000||!Number.isSafeInteger(first)||first<2||first+length-1>1000000||!Number.isSafeInteger(mapped)||mapped<1||!Number.isSafeInteger(all)||all<mapped||!(/^[A-Za-z0-9_-]{43}=?$/.test(hash)))throw Error("Master ไม่ครบ ไม่สด หรือไม่มีหลักฐานตรวจสอบ");
+ if(Number(last[4])!==items||Number(last[5])!==codes||Number(last[10])!==length)throw Error("ยอด Revision ล่าสุดไม่ตรงกับ Master");
+ return {revision,items,ean:codes,rows:length,first,last:first+length-1,tabs:mapped,sourceCheckedAt:new Date(asOf).toISOString(),hash};
+}
+function masterValues(raw,p){
+ if(!Array.isArray(raw)||raw.length!==p.rows)throw Error("จำนวนแถว Master ไม่ตรง");
+ return raw.map(r=>{if(!Array.isArray(r)||r.length>masterHeaders.length||r.some(v=>typeof v!=="string"))throw Error("ชนิดข้อมูล Master ไม่ถูกต้อง");return Array.from({length:masterHeaders.length},(_,i)=>r[i]??"");});
+}
+function masterBuild(raw,p){
+ const records=masterValues(raw,p),keys=new Set(),items=new Set(),eans=new Map(),gtins=new Map();
+ const rows=records.map(a=>{
+  const [rev,item,ean,identity,brand,title,thai,english,productName,origin]=a,key=item+"|"+ean;
+  if(rev!==p.revision||!/^\d{6}$/.test(item)||!valid(ean,13)||keys.has(key)||!["unique-ean","review-multiple-ean"].includes(identity)||!["READY","CHOOSE_EAN","BLOCKED"].includes(a[22]))throw Error("Master Row ไม่ถูกต้องหรือขัดแย้ง");
+  keys.add(key);items.add(item);if(!eans.has(ean))eans.set(ean,new Set());eans.get(ean).add(item);
+  const r={item,ean,brand,title,thai,english,productName,country:origin,blocked:a[22]==="BLOCKED",levels:{}};
+  if(identity==="review-multiple-ean"&&a[22]==="READY")throw Error("Master ไม่ได้ระบุให้เลือก EAN");
+  for(let n=1;n<=4;n++){const j=10+(n-1)*3,g=a[j],q=a[j+1],state=a[j+2];if(!["READY","REVIEW"].includes(state))throw Error("สถานะ GTIN ไม่ถูกต้อง");r.levels[n]={};if(state==="READY"){if(r.blocked||!valid(g,14)||!/^[1-9]\d*$/.test(q)||!Number.isSafeInteger(Number(q))||!title||!thai||!english||!origin||country(origin)!==origin)throw Error("GTIN/QTY ที่ระบุ READY ไม่ถูกต้อง");r.levels[n]={gtin:g,qty:q};if(!gtins.has(g))gtins.set(g,new Set());gtins.get(g).add(key+"|"+n);}}
+  return r;
+ });
+ if(items.size!==p.items||eans.size!==p.ean)throw Error("ยอด Item / EAN ไม่ตรงกับ Master");
+ for(const r of rows){if(eans.get(r.ean).size!==1){r.blocked=true;r.levels={1:{},2:{},3:{},4:{}};}for(let n=1;n<=4;n++)if(r.levels[n].gtin&&gtins.get(r.levels[n].gtin).size!==1)r.levels[n]={};}
+ return {rows,items:p.items,ean:p.ean,tabs:p.tabs,itemList:[...items].sort(),sourceCheckedAt:p.sourceCheckedAt,masterRevision:p.revision};
+}
+
+return{config,ranges,build,valid,masterPointer,masterValues,masterBuild,masterHeaders,logHeaders};
 });
