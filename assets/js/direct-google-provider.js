@@ -1,5 +1,4 @@
-/* Browser-only OAuth and Google Sheets. Config is entered locally; no company identifiers,
-   credentials, catalog data or refresh tokens in repository, localStorage, URL or server. */
+/* Browser-only OAuth and Google Sheets. Credentials, catalog data and refresh tokens never persist or enter the server. The launcher may remember only non-secret setup identifiers, on explicit device opt-in after verified login. */
 (function(root){
 "use strict";
 const CORE=root.SCBDIRECTCore,scope="openid email https://www.googleapis.com/auth/spreadsheets.readonly";
