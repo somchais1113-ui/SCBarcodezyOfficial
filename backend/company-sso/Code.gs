@@ -94,7 +94,7 @@ function readMaster_(c,now){
     var log=normalized_(response.valueRanges[0].values||[],14,10000);
     var header=normalized_(response.valueRanges[1].values||[],24,1);
     if(log.length<2||header.length!==1)deny_('MASTER_NOT_READY');
-    ptr=SCBDIRECTCore.masterPointer(log,header[0],{minItems:c.minItems,now:now});
+    ptr=SCBDIRECTCore.masterPointer(log,header,{minItems:c.minItems,now:now});
     var result=Sheets.Spreadsheets.Values.get(c.masterId,"'PRODUCT_MASTER'!"+ptr.first+":"+ptr.last,{majorDimension:'ROWS',valueRenderOption:'FORMATTED_VALUE'});
     var raw=SCBDIRECTCore.masterValues(normalized_(result.values||[],24,ptr.rows),ptr);
     if(digest_(JSON.stringify(raw))!==ptr.hash.replace(/=+$/,''))deny_('MASTER_HASH_MISMATCH');
