@@ -43,6 +43,8 @@ try{storedWorkspace=root.localStorage.getItem(WORKSPACE_PREF)||'';}catch{}
 if(workspaceChoice==='guest'){try{root.localStorage.removeItem(WORKSPACE_PREF);}catch{}}
 else if(workspaceChoice==='internal'||(workspaceChoice===null&&storedWorkspace==='internal')){
   try{root.localStorage.setItem(WORKSPACE_PREF,'internal');}catch{}
+  let hasOwnerSetup=false;try{hasOwnerSetup=!!root.localStorage.getItem("SCBarcodezyOwnerMasterSetup_v1");}catch{}
+  if(hasOwnerSetup){const direct=new URL("./",root.location.href);direct.searchParams.set("workspace","direct-company-pilot");direct.searchParams.set("open","barcode");direct.searchParams.set("mode",new URLSearchParams(root.location.search).get("mode")==="batch"?"batch":"single");root.location.replace(direct.href);return;}
   root.location.replace(COMPANY_WORKSPACE_URL);return;
 }
 function mountCompanyWorkspaceEntry(){
