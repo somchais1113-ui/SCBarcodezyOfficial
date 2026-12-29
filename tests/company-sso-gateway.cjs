@@ -16,7 +16,10 @@ const context=vm.createContext({
  Session:{getActiveUser:()=>({getEmail:()=>active})},UrlFetchApp:{fetch:url=>{assert.match(url,/^https:\/\/oauth2\.googleapis\.com\/tokeninfo\?id_token=/);return {getResponseCode:()=>200,getContentText:()=>JSON.stringify(claims)}}},
  CacheService:{getScriptCache:()=>({get:k=>cache.get(k)||null,put:(k,v)=>cache.set(k,v),remove:k=>cache.delete(k)})},
  LockService:{getScriptLock:()=>({tryLock:()=>{assert.equal(lock,false);lock=true;return true},releaseLock:()=>{assert.equal(lock,true);lock=false;}})},
- SpreadsheetApp:{openById:id=>{assert.equal(id,masterId);opened.push(id);return {getSheetByName:sheet}}}
+ Sheets:{Spreadsheets:{Values:{
+ batchGet:(id,options)=>{assert.equal(id,masterId);assert.deepEqual(Array.from(options.ranges),["'SYNC_LOG'","'PRODUCT_MASTER'!1:1"]);assert.equal(options.valueRenderOption,'FORMATTED_VALUE');opened.push(id);return {valueRanges:[{values:sheet('SYNC_LOG').getRange(1,1,sheet('SYNC_LOG').getLastRow(),14).getDisplayValues()},{values:sheet('PRODUCT_MASTER').getRange(1,1,1,24).getDisplayValues()}]};},
+ get:(id,range,options)=>{assert.equal(id,masterId);assert.equal(options.valueRenderOption,'FORMATTED_VALUE');let match=/^'PRODUCT_MASTER'!(\d+):(\d+)$/.exec(range);assert.ok(match);let first=Number(match[1]),last=Number(match[2]);return {values:sheet('PRODUCT_MASTER').getRange(first,1,last-first+1,24).getDisplayValues().map(row=>{while(row.at(-1)==='')row.pop();return row;})};}
+ }}}
 });
 for(const path of ['CatalogCore.gs','Code.gs'])vm.runInContext(fs.readFileSync('backend/company-sso/'+path,'utf8'),context,{filename:path});
 const rpc=(action,extra={})=>context.gatewayRpc({action,...extra}),err=(r,code)=>{assert.equal(r.ok,false);assert.equal(r.error.code,code);assert.equal(Object.hasOwn(r,'data'),false)};

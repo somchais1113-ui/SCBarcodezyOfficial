@@ -2,7 +2,7 @@
 (function(){'use strict';
  const allowed=<?!= allowedOriginsJson ?>, channel='barcodezy.company.sso.v1';
  if(window.top===window)return;
- const actions={'https://sccustom.vercel.app':['auth.ticket'],'https://somchais1113-ui.github.io':['auth.ticket'],'https://barcodezyofficial.vercel.app':['catalog.redeem','catalog.refresh','auth.logout']};
+ const actions=Object.fromEntries(allowed.map((origin,i)=>[origin,i===allowed.length-1?['catalog.redeem','catalog.refresh','auth.logout']:['auth.ticket']]));
  function send(origin,message){window.top.postMessage(Object.assign({channel},message),origin);}
  window.addEventListener('message',e=>{
   if(e.source!==window.top||!allowed.includes(e.origin))return;

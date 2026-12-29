@@ -80,17 +80,26 @@ function session_(c,request,active,now){
   return {record:record,access:access};
 }
 function readMaster_(c,now){
-  // Only the exact configured Master is opened. No other workbook, no source rows, no writes.
-  var ss=SpreadsheetApp.openById(c.masterId),log=ss.getSheetByName('SYNC_LOG'),master=ss.getSheetByName('PRODUCT_MASTER');
-  if(!log||!master||log.getLastRow()<2||log.getLastRow()>10000||log.getLastColumn()!==14||master.getLastColumn()!==24)deny_('MASTER_NOT_READY');
+  // Advanced Sheets v4 Values API honors spreadsheets.readonly; SpreadsheetApp.openById requires write scope.
+  // Only the configured Master and the two required tabs/ranges may be read. No writes or API token in browser.
   var ptr;
+  function normalized_(rows,width,limit){
+    if(!Array.isArray(rows)||rows.length>limit||rows.some(function(row){return !Array.isArray(row)||row.length>width||row.some(function(v){return typeof v!=='string';});}))deny_('MASTER_NOT_READY');
+    return rows.map(function(row){return Array.from({length:width},function(_,i){return row[i]||'';});});
+  }
   try{
-    ptr=SCBDIRECTCore.masterPointer(log.getRange(1,1,log.getLastRow(),14).getDisplayValues(),master.getRange(1,1,1,24).getDisplayValues(),{minItems:c.minItems,now:now});
-    if(ptr.last>master.getLastRow())deny_('MASTER_NOT_READY');
-    var raw=SCBDIRECTCore.masterValues(master.getRange(ptr.first,1,ptr.rows,24).getDisplayValues(),ptr);
+    var request={ranges:["'SYNC_LOG'","'PRODUCT_MASTER'!1:1"],majorDimension:'ROWS',valueRenderOption:'FORMATTED_VALUE'};
+    var response=Sheets.Spreadsheets.Values.batchGet(c.masterId,request);
+    if(!response||!Array.isArray(response.valueRanges)||response.valueRanges.length!==2)deny_('MASTER_NOT_READY');
+    var log=normalized_(response.valueRanges[0].values||[],14,10000);
+    var header=normalized_(response.valueRanges[1].values||[],24,1);
+    if(log.length<2||header.length!==1)deny_('MASTER_NOT_READY');
+    ptr=SCBDIRECTCore.masterPointer(log,header[0],{minItems:c.minItems,now:now});
+    var result=Sheets.Spreadsheets.Values.get(c.masterId,"'PRODUCT_MASTER'!"+ptr.first+":"+ptr.last,{majorDimension:'ROWS',valueRenderOption:'FORMATTED_VALUE'});
+    var raw=SCBDIRECTCore.masterValues(normalized_(result.values||[],24,ptr.rows),ptr);
     if(digest_(JSON.stringify(raw))!==ptr.hash.replace(/=+$/,''))deny_('MASTER_HASH_MISMATCH');
     var catalog=SCBDIRECTCore.masterBuild(raw,ptr);
-    delete catalog.itemList; // no raw Master IDs or source-row references leave the company gateway
+    delete catalog.itemList;
     return catalog;
   }catch(e){if(e.gatewayCode)throw e;deny_('MASTER_NOT_READY');}
 }
