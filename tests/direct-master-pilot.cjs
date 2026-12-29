@@ -28,7 +28,7 @@ const root=process.env.DIRECT_TEST_URL||"http://127.0.0.1:8765/",scope="openid e
  
  await top.getByRole("button",{name:"เข้าสู่ระบบบริษัท"}).click();await top.getByText(/100 สินค้า · 100 EAN · Master/).waitFor();await p.waitForFunction(()=>document.querySelector("#direct-preview-panel")?.dataset?.mode==="batch"&&!document.querySelector("#direct-preview-panel").hidden);await frame.locator("#directCatalogStatus").filter({hasText:"100 สินค้า"}).waitFor();assert.equal(await p.evaluate(()=>JSON.stringify(localStorage).includes("SYNTHETIC_TEST_TOKEN")),false);
  await panel.locator("button").click();await top.getByRole("button",{name:"ลืมการตั้งค่าบนเครื่องนี้"}).click();assert.equal(await p.evaluate(()=>localStorage.getItem("SCBarcodezyOwnerMasterSetup_v1")),null);assert.deepEqual(errors,[]);console.log("OWNER DEVICE SETUP: opt-in metadata only; official internal URL resumes batch after Google sign-in; forget removes setup; no token persisted. Synthetic QA only.");
-}finally{await browser.close();}})().then(concurrentSyntheticCatalogQA).catch(e=>{console.error(e);process.exitCode=1});
+}finally{await browser.close();}})().then(concurrentSyntheticCatalogQA).then(hubBridgeQA).catch(e=>{console.error(e);process.exitCode=1});
 
 async function concurrentSyntheticCatalogQA(){
  const http=require("node:http"),{createHash}=require("node:crypto");
@@ -52,4 +52,27 @@ async function concurrentSyntheticCatalogQA(){
   const percentile=(xs,p)=>Math.round(xs.slice().sort((a,b)=>a-b)[Math.ceil(xs.length*p)-1]*100)/100;
   console.log("SYNTHETIC CONCURRENCY: 50/50 parallel HTTP clients, 511 items, 5000/5000 validated lookup records, 100 mock data reads, peak "+peak+" concurrent mock requests; load p50/p95 ms "+percentile(results.map(r=>r.load),.5)+"/"+percentile(results.map(r=>r.load),.95)+"; lookup p50/p95 ms "+percentile(results.map(r=>r.lookup),.5)+"/"+percentile(results.map(r=>r.lookup),.95)+"; whole test "+Math.round(performance.now()-started)+"ms. Local static HTTP + mock Sheets, not 50 browsers or live Google OAuth.");
  }finally{await new Promise(resolve=>server.close(resolve))}
+}
+
+async function hubBridgeQA(){
+ const b=await chromium.launch();try{
+ const context=await b.newContext(), parent=await context.newPage(), nonce="a".repeat(32), allowed="https://sccustom.vercel.app", childOrigin=new URL(root).origin;
+ await context.route(allowed+"/bridge-fixture",r=>r.fulfill({contentType:"text/html",body:`<button id="open">Open workspace</button><script>window.messages=[];window.addEventListener("message",e=>{if(e.origin===${JSON.stringify(childOrigin)}&&e.source===window.child)window.messages.push(e.data);});document.getElementById("open").onclick=()=>{window.child=window.open(${JSON.stringify(root+"?workspace=direct-company-pilot&hub=sccustom")},"SCBarcodezyCompanyWorkspace");};window.send=(action,mode,nonce)=>window.child.postMessage({type:"SCB_HUB_COMMAND",action,mode,nonce},${JSON.stringify(childOrigin)});</script>`}));
+ await context.route("https://accounts.google.com/gsi/client",r=>r.fulfill({contentType:"text/javascript",body:"window.google={accounts:{oauth2:{initTokenClient:function(o){return {requestAccessToken:function(){o.callback({access_token:'SYNTHETIC_TEST_TOKEN',scope:"+JSON.stringify(scope)+",expires_in:3600})}}},revoke:function(t,f){f()}}}};"}));
+ await context.route("https://openidconnect.googleapis.com/v1/userinfo",r=>r.fulfill({json:{email:config.ownerEmail,email_verified:true}}));
+ await context.route("https://sheets.googleapis.com/**",r=>{const ranges=new URL(r.request().url()).searchParams.getAll("ranges");return r.fulfill({json:{valueRanges:ranges.length===2?[{values:log()},{values:[core.masterHeaders]}]:[{values:rows}]}})});
+ await parent.goto(allowed+"/bridge-fixture");const [child]=await Promise.all([parent.waitForEvent("popup"),parent.locator("#open").click()]);await child.locator("#direct-preview-badge").filter({hasText:"พร้อม 4/4"}).waitFor({timeout:40000});
+ await parent.evaluate(n=>window.send("hello","single",n),nonce);await parent.waitForFunction(()=>window.messages.some(x=>x.type==="SCB_HUB_STATUS"&&x.ready===false));
+ const top=child.locator("#production-workspace"),panel=child.locator("#direct-preview-panel");
+ await parent.evaluate(n=>window.send("barcode","batch",n),nonce);await top.locator("#direct-company-login-hint").waitFor();assert.equal(await panel.isHidden(),true);
+ await top.locator("textarea").fill(JSON.stringify(config));await top.getByRole("button",{name:"เตรียมเชื่อมต่อ"}).click();await top.getByRole("button",{name:"เข้าสู่ระบบบริษัท"}).click();
+ await child.waitForFunction(()=>document.querySelector("#direct-preview-panel")?.dataset.mode==="batch"&&!document.querySelector("#direct-preview-panel").hidden);
+ await parent.waitForFunction(()=>window.messages.some(x=>x.type==="SCB_HUB_STATUS"&&x.ready===true));
+ let messages=await parent.evaluate(()=>window.messages);assert.ok(messages.every(x=>Object.keys(x).sort().join(",")==="nonce,ready,type"&&x.nonce===nonce));
+ await parent.evaluate(()=>window.send("master","single","b".repeat(32)));assert.equal(await panel.isVisible(),true);
+ await parent.evaluate(n=>window.send("master","single",n),nonce);await panel.waitFor({state:"hidden"});await top.locator("#direct-company-master").waitFor();
+ await parent.evaluate(n=>window.send("barcode","single",n),nonce);await child.waitForFunction(()=>document.querySelector("#direct-preview-panel")?.dataset.mode==="single"&&!document.querySelector("#direct-preview-panel").hidden);
+ await parent.evaluate(n=>window.send("signout","single",n),nonce);await panel.waitFor({state:"hidden"});await parent.waitForFunction(()=>window.messages.at(-1)?.ready===false);
+ console.log("HUB BRIDGE: exact opener and origin; nonce validated; no catalog or token crossing boundary; pre-auth blocked; selected Batch/Single reused; signout clears.");
+ }finally{await b.close();}
 }
