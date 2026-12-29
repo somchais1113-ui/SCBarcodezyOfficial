@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const query=new URLSearchParams(location.search),mode=query.get("workspace"),company=mode==="direct-company-pilot",requestedBarcode=company&&query.get("open")==="barcode",requestedMode=query.get("mode")==="batch"?"batch":"single";if(mode!=="direct-preview"&&!company)return;
-const hubBridge=company&&query.get("hub")==="sccustom",hubOrigins=new Set(["https://sccustom.vercel.app","https://somchais1113-ui.github.io"]);let hubPeer=null,hubNonce="",hubOrigin="",showMaster=()=>{},hubSignOut=()=>{};
+const hubBridge=company&&query.get("hub")==="sccustom",hubOrigins=new Set(["https://sccustom.vercel.app","https://somchais1113-ui.github.io"]);let hubPeer=null,hubNonce="",hubOrigin="",showMaster=()=>{},hubSignOut=()=>{},ssoTicket=()=>{},ssoCanManage=false;const ssoMode=hubBridge&&query.get("auth")==="sso";
 function tellHub(){if(hubPeer&&hubOrigin&&hubNonce)hubPeer.postMessage({type:"SCB_HUB_STATUS",nonce:hubNonce,ready:!!catalog},hubOrigin);}
 const tools={"barcode.html":"Barcode Generator","studio.html":"Template Studio","carton.html":"Carton Studio","sticker.html":"Sticker Studio"};
 const frames=new Map(), panel=document.createElement("section"), head=document.createElement("header"), back=document.createElement("button"), status=document.createElement("span"), badge=document.createElement("div");
@@ -25,9 +25,10 @@ if(hubBridge)window.addEventListener("message",e=>{
  if(!hubOrigins.has(e.origin)||e.source!==window.opener||typeof e.data!=="object"||e.data===null||e.data.type!=="SCB_HUB_COMMAND"||!(/^[a-f0-9]{32}$/.test(e.data.nonce||"")))return;
  if(e.data.action==="hello"){hubPeer=e.source;hubOrigin=e.origin;hubNonce=e.data.nonce;tellHub();return;}
  if(e.source!==hubPeer||e.origin!==hubOrigin||e.data.nonce!==hubNonce)return;
- if(e.data.action==="master"){if(active)close();showMaster();}
+ if(e.data.action==="master"){if(!ssoMode||ssoCanManage){if(active)close();showMaster();}}
  else if(e.data.action==="barcode")open("barcode.html",e.data.mode==="batch"?"batch":"single");
  else if(e.data.action==="signout")hubSignOut();
+ else if(ssoMode&&e.data.action==="sso.ticket"&&/^[a-f0-9]{64}$/.test(e.data.ticket||""))ssoTicket(e.data.ticket);
 });
 function updateBadge(){badge.textContent=(company?"COMPANY DIRECT PILOT · ":"DIRECT WORKSPACE · TEST ONLY · ")+"พร้อม "+[...frames.values()].filter(x=>x.ready).length+"/4 เครื่องมือ";}
 function make(name){
@@ -93,10 +94,24 @@ if(company){
  loginHint.id="direct-company-login-hint";loginHint.setAttribute("role","status");loginHint.hidden=!requestedBarcode;loginHint.textContent="เข้าสู่ระบบบริษัทก่อนสร้างบาร์โค้ด · ระบบจะเปิดหน้าที่เลือกให้อัตโนมัติ";loginHint.style.cssText="padding:12px;background:#fff4d8;color:#663d00;border-radius:8px;font-weight:700";
  block.append(summary,masterClose,hubReturn,loginHint,formStatus,input,rememberLabel,prepare,enter,refresh,leave,forget);badge.after(masterToggle,block);if(!hubBridge){masterToggle.hidden=true;masterClose.hidden=true;}
  // Keep setup/refresh in the Master sidebar, not the center of the production launchpad.
- showMaster();
- showCompanyLogin=()=>{if(active==="barcode.html")close();showMaster();loginHint.hidden=false;if(!enter.disabled)enter.focus();else if(!input.hidden)input.focus();};
+ if(!ssoMode)showMaster();else{block.hidden=true;masterToggle.hidden=true;}
+ showCompanyLogin=()=>{if(active==="barcode.html")close();if(ssoMode){badge.textContent="กำลังรอ Single Login จาก DHAS DESIGNPRO · ยังไม่เปิดข้อมูลบริษัท";if(ssoCanManage)showMaster();return;}showMaster();loginHint.hidden=false;if(!enter.disabled)enter.focus();else if(!input.hidden)input.focus();};
  function load(path){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=path;s.onload=resolve;s.onerror=reject;document.head.append(s);});}
- let libraries=load("assets/js/direct-sheets-core.js").then(()=>load("assets/js/direct-google-provider.js"));
+ let libraries=load("assets/js/direct-sheets-core.js");
+ if(!ssoMode)libraries=libraries.then(()=>load("assets/js/direct-google-provider.js"));
+ if(ssoMode){
+  for(const el of [input,rememberLabel,prepare,enter,forget,leave])el.hidden=true;refresh.hidden=true;
+  formStatus.textContent="กำลังรอ Single Login จาก DHAS DESIGNPRO";
+  const provider=libraries.then(()=>import("./company-sso-provider.js")).then(m=>m.createSsoProvider({
+   onPermission:manage=>{ssoCanManage=manage;masterToggle.hidden=!manage;refresh.hidden=!manage;leave.hidden=!manage;if(!manage)block.hidden=true;},
+   onData:data=>{catalog=data;deliver();tellHub();refresh.disabled=!data;if(!data&&active==="barcode.html"){pendingBarcode=selected;showCompanyLogin();}if(data&&pendingBarcode!==null){const next=pendingBarcode;pendingBarcode=null;open("barcode.html",next);}},
+   onStatus:msg=>{formStatus.textContent=msg;if(!catalog)badge.textContent=msg;}
+  }));
+  void provider.catch(()=>{badge.textContent="Single Login ยังไม่พร้อม · ไม่มีข้อมูลบริษัท";});
+  ssoTicket=ticket=>{void provider.then(p=>p.connect(ticket)).catch(()=>{});};
+  refresh.onclick=()=>{if(ssoCanManage)void provider.then(p=>p.refresh());};
+  hubSignOut=leave.onclick=()=>{pendingBarcode=null;void provider.then(p=>p.signOut());};
+ } else {
  async function prepareSetup(raw){try{prepare.disabled=true;enter.disabled=true;await libraries;const validated=window.SCBDIRECTCore.config(JSON.parse(raw));await window.SCBDirectGoogle.prepare(validated,{onData:data=>{catalog=data;deliver();tellHub();refresh.disabled=!data;if(!data&&active==="barcode.html"){pendingBarcode=selected;showCompanyLogin();}if(data&&remember.checked&&validated.format==="master-v1"){try{const minimal={format:validated.format,clientId:validated.clientId,sourceId:validated.sourceId,ownerEmail:validated.ownerEmail,minItems:validated.minItems};localStorage.setItem(PROFILE_KEY,JSON.stringify(minimal));localStorage.setItem("SCBarcodezyWorkspace","internal");}catch{}}if(data){loginHint.hidden=true;if(pendingBarcode!==null){const next=pendingBarcode;pendingBarcode=null;open("barcode.html",next);}}},onStatus:s=>{formStatus.textContent=s;}});input.value="";input.hidden=true;prepare.hidden=true;enter.disabled=false;leave.disabled=false;formStatus.textContent="พร้อมยืนยันบัญชีบริษัท · อ่านอย่างเดียว";}catch(e){input.hidden=false;prepare.hidden=false;formStatus.textContent="ตั้งค่าไม่สำเร็จ: "+e.message;}finally{prepare.disabled=false;}}
  prepare.onclick=()=>prepareSetup(input.value);
  if(savedSetup){remember.checked=true;prepareSetup(savedSetup);}
@@ -104,6 +119,7 @@ if(company){
  enter.onclick=()=>window.SCBDirectGoogle.signIn();
  refresh.onclick=()=>window.SCBDirectGoogle.refresh();
  hubSignOut=leave.onclick=()=>{pendingBarcode=null;loginHint.hidden=true;if(window.SCBDirectGoogle)window.SCBDirectGoogle.signOut();catalog=null;deliver();tellHub();};
+ }
  // Guard against expired or stale catalog even if the source refresh fails while this tab is idle.
  setInterval(()=>{if(catalog&&(Date.now()>=catalog.expiresAt||Date.now()-Date.parse(catalog.checkedAt)>=900000)){catalog=null;deliver();tellHub();if(active==="barcode.html"){pendingBarcode=selected;showCompanyLogin();}formStatus.textContent="ข้อมูลหมดอายุ โปรดเข้าสู่ระบบ/ตรวจข้อมูลอีกครั้ง";}},1000);
 }
