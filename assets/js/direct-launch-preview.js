@@ -2,6 +2,8 @@
 (function(){
 "use strict";
 const query=new URLSearchParams(location.search),mode=query.get("workspace"),company=mode==="direct-company-pilot",requestedBarcode=company&&query.get("open")==="barcode",requestedMode=query.get("mode")==="batch"?"batch":"single";if(mode!=="direct-preview"&&!company)return;
+const hubBridge=company&&query.get("hub")==="sccustom",hubOrigins=new Set(["https://sccustom.vercel.app","https://somchais1113-ui.github.io"]);let hubPeer=null,hubNonce="",hubOrigin="",showMaster=()=>{},hubSignOut=()=>{};
+function tellHub(){if(hubPeer&&hubOrigin&&hubNonce)hubPeer.postMessage({type:"SCB_HUB_STATUS",nonce:hubNonce,ready:!!catalog},hubOrigin);}
 const tools={"barcode.html":"Barcode Generator","studio.html":"Template Studio","carton.html":"Carton Studio","sticker.html":"Sticker Studio"};
 const frames=new Map(), panel=document.createElement("section"), head=document.createElement("header"), back=document.createElement("button"), status=document.createElement("span"), badge=document.createElement("div");
 let active=null, selected=null, clickAt=0,lastFocus=null,catalog=null,pendingBarcode=requestedBarcode?requestedMode:null,showCompanyLogin=()=>{};
@@ -19,6 +21,14 @@ badge.id="direct-preview-badge";badge.setAttribute("role","status");badge.textCo
 panel.id="direct-preview-panel";panel.hidden=true;panel.inert=true;panel.setAttribute("aria-label","Direct Workspace — test");
 back.type="button";back.textContent="← กลับหน้าเครื่องมือ";status.className="direct-status";status.setAttribute("role","status");
 head.append(back,status);panel.append(head);document.body.append(panel);
+if(hubBridge)window.addEventListener("message",e=>{
+ if(!hubOrigins.has(e.origin)||e.source!==window.opener||typeof e.data!=="object"||e.data===null||e.data.type!=="SCB_HUB_COMMAND"||!(/^[a-f0-9]{32}$/.test(e.data.nonce||"")))return;
+ if(e.data.action==="hello"){hubPeer=e.source;hubOrigin=e.origin;hubNonce=e.data.nonce;tellHub();return;}
+ if(e.source!==hubPeer||e.origin!==hubOrigin||e.data.nonce!==hubNonce)return;
+ if(e.data.action==="master"){if(active)close();showMaster();}
+ else if(e.data.action==="barcode")open("barcode.html",e.data.mode==="batch"?"batch":"single");
+ else if(e.data.action==="signout")hubSignOut();
+});
 function updateBadge(){badge.textContent=(company?"COMPANY DIRECT PILOT · ":"DIRECT WORKSPACE · TEST ONLY · ")+"พร้อม "+[...frames.values()].filter(x=>x.ready).length+"/4 เครื่องมือ";}
 function make(name){
  if(frames.has(name))return frames.get(name);
@@ -68,25 +78,34 @@ window.addEventListener("message",e=>{const f=frames.get("barcode.html");if(e.or
 function deliver(){const f=frames.get("barcode.html");if(f?.ready)f.frame.contentWindow.postMessage({type:"SCB_DIRECT_COMPANY_CATALOG",catalog},location.origin);if(active==="barcode.html")settle("barcode.html");}
 make("barcode.html");
 if(company){
+ const masterToggle=document.createElement("button"),masterClose=document.createElement("button"),hubReturn=document.createElement("button");
  const block=document.createElement("details"),summary=document.createElement("summary"),loginHint=document.createElement("p"),formStatus=document.createElement("p"),input=document.createElement("textarea"),prepare=document.createElement("button"),enter=document.createElement("button"),leave=document.createElement("button"),refresh=document.createElement("button"),forget=document.createElement("button"),remember=document.createElement("input"),rememberLabel=document.createElement("label");
- block.open=true;block.style.cssText="max-width:760px;margin:12px auto;padding:12px;background:white;color:#17283e;border:1px solid #cfd8e3;border-radius:10px";
+ block.open=true;block.id="direct-company-master";block.setAttribute("aria-label","Barcodezy Master");block.style.cssText=hubBridge?"position:fixed;left:12px;top:12px;bottom:12px;width:min(420px,calc(100vw - 24px));overflow:auto;z-index:2147482999;padding:20px;background:white;color:#17283e;border:1px solid #cfd8e3;border-radius:14px;box-shadow:0 15px 55px #17283e33":"max-width:760px;margin:12px auto;padding:12px;background:white;color:#17283e;border:1px solid #cfd8e3;border-radius:10px";
+ masterToggle.type="button";masterToggle.textContent="☰ Barcodezy Master";masterToggle.style.cssText="display:block;margin:10px auto;padding:11px 16px;border:1px solid #962135;border-radius:8px;color:#902335;background:white;font-weight:700";masterToggle.setAttribute("aria-controls",block.id);
+ masterClose.type="button";masterClose.textContent="ปิด Master";masterClose.style.cssText="margin:8px 0;padding:8px;border:1px solid #ccd;border-radius:8px;background:white;color:#17283e";
+ hubReturn.type="button";hubReturn.textContent="กลับ DHAS Design Tools";hubReturn.style.cssText="margin:8px;padding:8px;border:1px solid #962135;border-radius:8px;background:white;color:#962135";hubReturn.hidden=!hubBridge;hubReturn.onclick=()=>{if(hubPeer)hubPeer.focus();};
+ masterToggle.onclick=()=>showMaster();masterClose.onclick=()=>{block.hidden=true;masterToggle.setAttribute("aria-expanded","false");masterToggle.focus();};
+ showMaster=()=>{block.hidden=false;block.open=true;masterToggle.setAttribute("aria-expanded","true");};
+ 
  const PROFILE_KEY="SCBarcodezyOwnerMasterSetup_v1";let savedSetup=null;try{savedSetup=localStorage.getItem(PROFILE_KEY);}catch{}
- summary.textContent="ตั้งค่า Direct Workspace · เจ้าของเท่านั้น";formStatus.setAttribute("role","status");formStatus.textContent="ยังไม่ได้รับสิทธิ์ Google — ไม่มีข้อมูลบริษัทในเว็บ";input.rows=3;input.style.width="100%";input.placeholder="วาง JSON: OAuth Client ID / Master Sheet ID / บัญชีที่อนุญาต / format master-v1 (เก็บในหน้านี้เท่านั้น)";input.autocomplete="off";remember.type="checkbox";remember.id="scb-remember-owner-setup";rememberLabel.htmlFor=remember.id;rememberLabel.append(remember,document.createTextNode(" จำการตั้งค่าบนเครื่องนี้ (เก็บเฉพาะ ID/บัญชีสำหรับเชื่อมต่อ ไม่เก็บ Token หรือข้อมูลสินค้า)"));rememberLabel.style.cssText="display:block;margin:8px 0";remember.onchange=()=>{if(!remember.checked){try{localStorage.removeItem(PROFILE_KEY);}catch{}}};
+ summary.textContent="Barcodezy Master · เจ้าของเท่านั้น";formStatus.setAttribute("role","status");formStatus.textContent="ยังไม่ได้รับสิทธิ์ Google — ไม่มีข้อมูลบริษัทในเว็บ";input.rows=3;input.style.width="100%";input.placeholder="วาง JSON: OAuth Client ID / Master Sheet ID / บัญชีที่อนุญาต / format master-v1 (เก็บในหน้านี้เท่านั้น)";input.autocomplete="off";remember.type="checkbox";remember.id="scb-remember-owner-setup";rememberLabel.htmlFor=remember.id;rememberLabel.append(remember,document.createTextNode(" จำการตั้งค่าบนเครื่องนี้ (เก็บเฉพาะ ID/บัญชีสำหรับเชื่อมต่อ ไม่เก็บ Token หรือข้อมูลสินค้า)"));rememberLabel.style.cssText="display:block;margin:8px 0";remember.onchange=()=>{if(!remember.checked){try{localStorage.removeItem(PROFILE_KEY);}catch{}}};
  for(const [button,label] of [[prepare,"เตรียมเชื่อมต่อ"],[enter,"เข้าสู่ระบบบริษัท"],[leave,"ออกจากระบบ"],[refresh,"ตรวจข้อมูลล่าสุด"],[forget,"ลืมการตั้งค่าบนเครื่องนี้"]]){button.type="button";button.textContent=label;button.style.cssText="margin:4px;padding:9px;border:1px solid #962135;border-radius:7px;background:#fff;color:#962135";button.disabled=button!==prepare&&button!==forget;}
  loginHint.id="direct-company-login-hint";loginHint.setAttribute("role","status");loginHint.hidden=!requestedBarcode;loginHint.textContent="เข้าสู่ระบบบริษัทก่อนสร้างบาร์โค้ด · ระบบจะเปิดหน้าที่เลือกให้อัตโนมัติ";loginHint.style.cssText="padding:12px;background:#fff4d8;color:#663d00;border-radius:8px;font-weight:700";
- block.append(summary,loginHint,formStatus,input,rememberLabel,prepare,enter,refresh,leave,forget);badge.after(block);
- showCompanyLogin=()=>{if(active==="barcode.html")close();block.open=true;loginHint.hidden=false;block.scrollIntoView({block:"center",behavior:"instant"});if(!enter.disabled)enter.focus();else if(!input.hidden)input.focus();};
+ block.append(summary,masterClose,hubReturn,loginHint,formStatus,input,rememberLabel,prepare,enter,refresh,leave,forget);badge.after(masterToggle,block);if(!hubBridge){masterToggle.hidden=true;masterClose.hidden=true;}
+ // Keep setup/refresh in the Master sidebar, not the center of the production launchpad.
+ showMaster();
+ showCompanyLogin=()=>{if(active==="barcode.html")close();showMaster();loginHint.hidden=false;if(!enter.disabled)enter.focus();else if(!input.hidden)input.focus();};
  function load(path){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=path;s.onload=resolve;s.onerror=reject;document.head.append(s);});}
  let libraries=load("assets/js/direct-sheets-core.js").then(()=>load("assets/js/direct-google-provider.js"));
- async function prepareSetup(raw){try{prepare.disabled=true;enter.disabled=true;await libraries;const validated=window.SCBDIRECTCore.config(JSON.parse(raw));await window.SCBDirectGoogle.prepare(validated,{onData:data=>{catalog=data;deliver();refresh.disabled=!data;if(!data&&active==="barcode.html"){pendingBarcode=selected;showCompanyLogin();}if(data&&remember.checked&&validated.format==="master-v1"){try{const minimal={format:validated.format,clientId:validated.clientId,sourceId:validated.sourceId,ownerEmail:validated.ownerEmail,minItems:validated.minItems};localStorage.setItem(PROFILE_KEY,JSON.stringify(minimal));localStorage.setItem("SCBarcodezyWorkspace","internal");}catch{}}if(data){loginHint.hidden=true;if(pendingBarcode!==null){const next=pendingBarcode;pendingBarcode=null;open("barcode.html",next);}}},onStatus:s=>{formStatus.textContent=s;}});input.value="";input.hidden=true;prepare.hidden=true;enter.disabled=false;leave.disabled=false;formStatus.textContent="พร้อมยืนยันบัญชีบริษัท · อ่านอย่างเดียว";}catch(e){input.hidden=false;prepare.hidden=false;formStatus.textContent="ตั้งค่าไม่สำเร็จ: "+e.message;}finally{prepare.disabled=false;}}
+ async function prepareSetup(raw){try{prepare.disabled=true;enter.disabled=true;await libraries;const validated=window.SCBDIRECTCore.config(JSON.parse(raw));await window.SCBDirectGoogle.prepare(validated,{onData:data=>{catalog=data;deliver();tellHub();refresh.disabled=!data;if(!data&&active==="barcode.html"){pendingBarcode=selected;showCompanyLogin();}if(data&&remember.checked&&validated.format==="master-v1"){try{const minimal={format:validated.format,clientId:validated.clientId,sourceId:validated.sourceId,ownerEmail:validated.ownerEmail,minItems:validated.minItems};localStorage.setItem(PROFILE_KEY,JSON.stringify(minimal));localStorage.setItem("SCBarcodezyWorkspace","internal");}catch{}}if(data){loginHint.hidden=true;if(pendingBarcode!==null){const next=pendingBarcode;pendingBarcode=null;open("barcode.html",next);}}},onStatus:s=>{formStatus.textContent=s;}});input.value="";input.hidden=true;prepare.hidden=true;enter.disabled=false;leave.disabled=false;formStatus.textContent="พร้อมยืนยันบัญชีบริษัท · อ่านอย่างเดียว";}catch(e){input.hidden=false;prepare.hidden=false;formStatus.textContent="ตั้งค่าไม่สำเร็จ: "+e.message;}finally{prepare.disabled=false;}}
  prepare.onclick=()=>prepareSetup(input.value);
  if(savedSetup){remember.checked=true;prepareSetup(savedSetup);}
- forget.onclick=()=>{if(window.SCBDirectGoogle)window.SCBDirectGoogle.signOut();catalog=null;deliver();try{localStorage.removeItem(PROFILE_KEY);localStorage.removeItem("SCBarcodezyWorkspace");}catch{}remember.checked=false;input.value="";input.hidden=false;prepare.hidden=false;enter.disabled=true;leave.disabled=true;refresh.disabled=true;pendingBarcode=null;loginHint.hidden=true;formStatus.textContent="ลืมการตั้งค่าบนเครื่องนี้แล้ว";};
+ forget.onclick=()=>{if(window.SCBDirectGoogle)window.SCBDirectGoogle.signOut();catalog=null;deliver();try{localStorage.removeItem(PROFILE_KEY);localStorage.removeItem("SCBarcodezyWorkspace");}catch{}remember.checked=false;input.value="";input.hidden=false;prepare.hidden=false;enter.disabled=true;leave.disabled=true;refresh.disabled=true;pendingBarcode=null;loginHint.hidden=true;formStatus.textContent="ลืมการตั้งค่าบนเครื่องนี้แล้ว";tellHub();};
  enter.onclick=()=>window.SCBDirectGoogle.signIn();
  refresh.onclick=()=>window.SCBDirectGoogle.refresh();
- leave.onclick=()=>{pendingBarcode=null;loginHint.hidden=true;window.SCBDirectGoogle.signOut();catalog=null;deliver();};
+ hubSignOut=leave.onclick=()=>{pendingBarcode=null;loginHint.hidden=true;if(window.SCBDirectGoogle)window.SCBDirectGoogle.signOut();catalog=null;deliver();tellHub();};
  // Guard against expired or stale catalog even if the source refresh fails while this tab is idle.
- setInterval(()=>{if(catalog&&(Date.now()>=catalog.expiresAt||Date.now()-Date.parse(catalog.checkedAt)>=900000)){catalog=null;deliver();if(active==="barcode.html"){pendingBarcode=selected;showCompanyLogin();}formStatus.textContent="ข้อมูลหมดอายุ โปรดเข้าสู่ระบบ/ตรวจข้อมูลอีกครั้ง";}},1000);
+ setInterval(()=>{if(catalog&&(Date.now()>=catalog.expiresAt||Date.now()-Date.parse(catalog.checkedAt)>=900000)){catalog=null;deliver();tellHub();if(active==="barcode.html"){pendingBarcode=selected;showCompanyLogin();}formStatus.textContent="ข้อมูลหมดอายุ โปรดเข้าสู่ระบบ/ตรวจข้อมูลอีกครั้ง";}},1000);
 }
 // Warm other tools on idle without delaying first barcode work.
 function warm(){for(const name of Object.keys(tools))make(name);}
