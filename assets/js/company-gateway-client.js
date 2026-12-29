@@ -21,10 +21,12 @@ export function createCompanyGateway({bridgeUrl,windowRef=window,documentRef=doc
  function id(){return Array.from(windowRef.crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");}
  return {
   async request(action,payload={}){
-   if(closed)throw Error("Gateway closed");const field=({"auth.ticket":"idToken","catalog.redeem":"ticket","catalog.refresh":"session","auth.logout":"session"})[action],value=field&&payload[field];
+   if(closed)throw Error("Gateway closed");const field=({"auth.ticket":"idToken","catalog.redeem":"ticket","catalog.refresh":"session","auth.logout":"session","sheets.list":"session","sheets.page":"session"})[action],value=field&&payload[field];
    if(!field||typeof value!=="string"||!value||value.length>4096)throw Error("Invalid gateway request");
+   const extra={};if(action==="sheets.list"||action==="sheets.page"){if(!["master","source"].includes(payload.book))throw Error("Invalid workbook");extra.book=payload.book;}
+   if(action==="sheets.page"){for(const k of ["tabId","row","col"]){if(!Number.isSafeInteger(payload[k]))throw Error("Invalid sheet range");extra[k]=payload[k];}}
    await ready;if(closed)throw Error("Gateway closed");const requestId=id();
-   return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(requestId);reject(Error("Company gateway timed out"));},timeoutMs);pending.set(requestId,{timer,resolve,reject});peer.postMessage({channel:SSO_CHANNEL,type:"request",id:requestId,action,[field]:value},origin);});
+   return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(requestId);reject(Error("Company gateway timed out"));},timeoutMs);pending.set(requestId,{timer,resolve,reject});peer.postMessage({channel:SSO_CHANNEL,type:"request",id:requestId,action,[field]:value,...extra},origin);});
   },
   close(){if(closed)return;closed=true;clearTimeout(readyTimer);readyReject(Error("Gateway closed"));windowRef.removeEventListener("message",listener);pending.forEach(p=>{clearTimeout(p.timer);p.reject(Error("Gateway closed"));});pending.clear();frame.remove();}
  };

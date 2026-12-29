@@ -2,7 +2,7 @@
 (function(){'use strict';
  const allowed=<?!= allowedOriginsJson ?>, channel='barcodezy.company.sso.v1';
  if(window.top===window)return;
- const actions=Object.fromEntries(allowed.map((origin,i)=>[origin,i===allowed.length-1?['catalog.redeem','catalog.refresh','auth.logout']:['auth.ticket']]));
+ const actions=Object.fromEntries(allowed.map((origin,i)=>[origin,i===allowed.length-1?['catalog.redeem','catalog.refresh','auth.logout','sheets.list','sheets.page']:['auth.ticket']]));
  function send(origin,message){window.top.postMessage(Object.assign({channel},message),origin);}
  window.addEventListener('message',e=>{
   if(e.source!==window.top||!allowed.includes(e.origin))return;
@@ -10,6 +10,8 @@
   if(!m||m.channel!==channel||m.type!=='request'||typeof m.id!=='string'||!/^[a-f0-9-]{16,64}$/.test(m.id)||!actions[e.origin]?.includes(m.action))return;
   const req={action:m.action};
   if(m.action==='auth.ticket')req.idToken=m.idToken;else if(m.action==='catalog.redeem')req.ticket=m.ticket;else req.session=m.session;
+  if(m.action==='sheets.list'||m.action==='sheets.page')req.book=m.book;
+  if(m.action==='sheets.page'){req.tabId=m.tabId;req.row=m.row;req.col=m.col;}
   google.script.run.withSuccessHandler(result=>send(e.origin,{type:'response',id:m.id,result})).withFailureHandler(()=>send(e.origin,{type:'response',id:m.id,result:{ok:false,error:{code:'SERVICE_ERROR'}}})).gatewayRpc(req);
  });
  allowed.forEach(origin=>send(origin,{type:'ready'}));

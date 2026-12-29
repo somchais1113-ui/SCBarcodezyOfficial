@@ -15,3 +15,6 @@ Goal: one DHAS DESIGNPRO Google identity, server-verified Workspace account and 
 - Manual update UI means validate/read the latest published Master; native daily source staging and existing quarantine/publish gate are unchanged. Actual source/ACL write or publishing a new revision requires separately approved operation.
 
 Synthetic gateway and browser tests are in `tests/company-sso-gateway.cjs`, `tests/company-sso-browser.cjs`. They do not access company data or Google OAuth. Actual Workspace browser QA is a separate gate.
+
+## Owner product-data viewer
+Set `SOURCE_SPREADSHEET_ID` privately to the existing approved upstream All Data spreadsheet. No new OAuth scope, public values, changes to source sharing, Master writes, or sync schedule. `sheets.list` and `sheets.page` accept only authenticated Owner sessions, fixed Master/Source books, selected numeric tab IDs, and bounded row/column coordinates. Non-Owner Admins cannot browse sheets. The Master PRODUCT_MASTER view uses the verified active revision only; other tabs and upstream are labeled read-only, not production data. Data and Google Sheet URLs are returned to the verified Owner only on demand; no catalog/provenance is sent to the hub or localStorage.
