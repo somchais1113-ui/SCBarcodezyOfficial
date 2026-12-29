@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const query=new URLSearchParams(location.search),mode=query.get("workspace"),company=mode==="direct-company-pilot",requestedBarcode=company&&query.get("open")==="barcode",requestedMode=query.get("mode")==="batch"?"batch":"single";if(mode!=="direct-preview"&&!company)return;
-const hubBridge=company&&query.get("hub")==="sccustom",hubOrigins=new Set(["https://sccustom.vercel.app","https://somchais1113-ui.github.io"]);let hubPeer=null,hubNonce="",hubOrigin="",showMaster=()=>{},hubSignOut=()=>{},ssoTicket=()=>{},ssoDenied=()=>{},ssoCanManage=false;const ssoMode=hubBridge&&query.get("auth")==="sso";
+const hubBridge=company&&query.get("hub")==="sccustom",hubOrigins=new Set(["https://sccustom.vercel.app","https://somchais1113-ui.github.io"]);let hubPeer=null,hubNonce="",hubOrigin="",showMaster=()=>{},hubSignOut=()=>{},ssoTicket=()=>{},ssoDenied=()=>{},ssoCanManage=false,pendingMaster=false;const ssoMode=hubBridge&&query.get("auth")==="sso";
 if(ssoMode&&location.origin==="https://barcodezyofficial-git-feat-company-sso-gate-0db495-somchai-work.vercel.app")hubOrigins.add("https://sccustom-git-feat-company-single-login-pilot-somchai-work.vercel.app");
 function tellHub(){if(hubPeer&&hubOrigin&&hubNonce)hubPeer.postMessage({type:"SCB_HUB_STATUS",nonce:hubNonce,ready:!!catalog},hubOrigin);}
 const tools={"barcode.html":"Barcode Generator","studio.html":"Template Studio","carton.html":"Carton Studio","sticker.html":"Sticker Studio"};
@@ -26,8 +26,8 @@ if(hubBridge)window.addEventListener("message",e=>{
  if(!hubOrigins.has(e.origin)||e.source!==window.opener||typeof e.data!=="object"||e.data===null||e.data.type!=="SCB_HUB_COMMAND"||!(/^[a-f0-9]{32}$/.test(e.data.nonce||"")))return;
  if(e.data.action==="hello"){hubPeer=e.source;hubOrigin=e.origin;hubNonce=e.data.nonce;tellHub();return;}
  if(e.source!==hubPeer||e.origin!==hubOrigin||e.data.nonce!==hubNonce)return;
- if(e.data.action==="master"){if(!ssoMode||ssoCanManage){if(active)close();showMaster();}}
- else if(e.data.action==="barcode")open("barcode.html",e.data.mode==="batch"?"batch":"single");
+ if(e.data.action==="master"){pendingMaster=true;pendingBarcode=null;if(!ssoMode||ssoCanManage){if(active)close();showMaster();}}
+ else if(e.data.action==="barcode"){pendingMaster=false;open("barcode.html",e.data.mode==="batch"?"batch":"single");}
  else if(e.data.action==="signout")hubSignOut();
  else if(ssoMode&&e.data.action==="sso.ticket"&&/^[a-f0-9]{64}$/.test(e.data.ticket||""))ssoTicket(e.data.ticket);
  else if(ssoMode&&e.data.action==="sso.denied")ssoDenied(e.data.reason);
@@ -87,8 +87,9 @@ if(company){
  masterToggle.type="button";masterToggle.textContent="☰ Barcodezy Master";masterToggle.style.cssText="display:block;margin:10px auto;padding:11px 16px;border:1px solid #962135;border-radius:8px;color:#902335;background:white;font-weight:700";masterToggle.setAttribute("aria-controls",block.id);
  masterClose.type="button";masterClose.textContent="ปิด Master";masterClose.style.cssText="margin:8px 0;padding:8px;border:1px solid #ccd;border-radius:8px;background:white;color:#17283e";
  hubReturn.type="button";hubReturn.textContent="กลับ DHAS Design Tools";hubReturn.style.cssText="margin:8px;padding:8px;border:1px solid #962135;border-radius:8px;background:white;color:#962135";hubReturn.hidden=!hubBridge;hubReturn.onclick=()=>{if(hubPeer)hubPeer.focus();};
- masterToggle.onclick=()=>showMaster();masterClose.onclick=()=>{block.hidden=true;masterToggle.setAttribute("aria-expanded","false");masterToggle.focus();};
- showMaster=()=>{block.hidden=false;block.open=true;masterToggle.setAttribute("aria-expanded","true");};
+ let sheetBrowser=null,sheetOwner=false;
+ masterToggle.onclick=()=>{pendingMaster=true;showMaster();};masterClose.onclick=()=>{pendingMaster=false;sheetBrowser?.close();block.hidden=true;masterToggle.setAttribute("aria-expanded","false");masterToggle.focus();};
+ showMaster=()=>{block.hidden=false;block.open=true;masterToggle.setAttribute("aria-expanded","true");if(sheetOwner&&pendingMaster)sheetBrowser?.open();};
  
  const PROFILE_KEY="SCBarcodezyOwnerMasterSetup_v1";let savedSetup=null;try{savedSetup=localStorage.getItem(PROFILE_KEY);}catch{}
  summary.textContent="Barcodezy Master · เจ้าของเท่านั้น";formStatus.setAttribute("role","status");formStatus.textContent="ยังไม่ได้รับสิทธิ์ Google — ไม่มีข้อมูลบริษัทในเว็บ";input.rows=3;input.style.width="100%";input.placeholder="วาง JSON: OAuth Client ID / Master Sheet ID / บัญชีที่อนุญาต / format master-v1 (เก็บในหน้านี้เท่านั้น)";input.autocomplete="off";remember.type="checkbox";remember.id="scb-remember-owner-setup";rememberLabel.htmlFor=remember.id;rememberLabel.append(remember,document.createTextNode(" จำการตั้งค่าบนเครื่องนี้ (เก็บเฉพาะ ID/บัญชีสำหรับเชื่อมต่อ ไม่เก็บ Token หรือข้อมูลสินค้า)"));rememberLabel.style.cssText="display:block;margin:8px 0";remember.onchange=()=>{if(!remember.checked){try{localStorage.removeItem(PROFILE_KEY);}catch{}}};
@@ -104,16 +105,21 @@ if(company){
  if(ssoMode){
   for(const el of [input,rememberLabel,prepare,enter,forget,leave])el.hidden=true;refresh.hidden=true;
   formStatus.textContent="กำลังรอ Single Login จาก DHAS DESIGNPRO";
-  const provider=libraries.then(()=>import("./company-sso-provider.js")).then(m=>m.createSsoProvider({
-   onPermission:manage=>{ssoCanManage=manage;masterToggle.hidden=!manage;refresh.hidden=!manage;leave.hidden=!manage;if(!manage)block.hidden=true;},
-   onData:data=>{catalog=data;deliver();tellHub();refresh.disabled=!data;if(!data&&active==="barcode.html"){pendingBarcode=selected;showCompanyLogin();}if(data&&pendingBarcode!==null){const next=pendingBarcode;pendingBarcode=null;open("barcode.html",next);}},
+  const provider=libraries.then(()=>import("./company-sso-provider.js?v=sheet-view01")).then(m=>m.createSsoProvider({
+   onPermission:(manage,view)=>{const hadPermission=sheetOwner;ssoCanManage=manage;sheetOwner=manage&&view===true;block.classList.toggle("sheet-owner-panel",sheetOwner);masterToggle.hidden=!manage;refresh.hidden=!manage;leave.hidden=!manage;if(!sheetOwner)sheetBrowser?.close();if(!manage){block.hidden=true;if(hadPermission)pendingMaster=false;}else if(pendingMaster){if(active)close();showMaster();}},
+   onData:data=>{catalog=data;deliver();tellHub();refresh.disabled=!data;if(!data&&active==="barcode.html"){pendingBarcode=selected;showCompanyLogin();}if(data&&pendingMaster&&sheetOwner&&!block.hidden)sheetBrowser?.open();if(data&&pendingBarcode!==null){const next=pendingBarcode;pendingBarcode=null;open("barcode.html",next);}},
    onStatus:msg=>{formStatus.textContent=msg;if(!catalog)badge.textContent=msg;}
   }));
+  // This module is loaded only after a user opens the company Master entry; it does not start a Sheets read by itself.
+  void import("./master-sheet-browser.js?v=sheet-view01").then(m=>{
+   sheetBrowser=m.createMasterSheetBrowser({request:(action,options)=>provider.then(p=>p.readSheet(action,options)),isAuthorized:()=>sheetOwner&&!!catalog&&Date.now()<catalog.expiresAt});
+   block.append(sheetBrowser.root);if(sheetOwner&&pendingMaster&&!block.hidden)sheetBrowser.open();
+  }).catch(()=>{if(pendingMaster)formStatus.textContent+=" · ไม่สามารถเปิดตัวดูชีต";});
   void provider.catch(()=>{badge.textContent="Single Login ยังไม่พร้อม · ไม่มีข้อมูลบริษัท";});
   ssoTicket=ticket=>{void provider.then(p=>p.connect(ticket)).catch(()=>{});};
   ssoDenied=reason=>{const msg=reason==="public"?"บัญชีนี้ยังไม่ได้รับสิทธิ์ Master บริษัท · ใช้งานฐาน Guest ได้":"Single Login ยังไม่พร้อม · ข้อมูลบริษัทถูกระงับ";badge.textContent=msg;formStatus.textContent=msg;if(reason==="public"&&pendingBarcode!==null){const m=pendingBarcode;pendingBarcode=null;location.assign("barcode.html?workspace=guest"+(m==="batch"?"&mode=batch":""));}};
   refresh.onclick=()=>{if(ssoCanManage)void provider.then(p=>p.refresh());};
-  hubSignOut=leave.onclick=()=>{pendingBarcode=null;void provider.then(p=>p.signOut());};
+  hubSignOut=leave.onclick=()=>{pendingBarcode=null;pendingMaster=false;sheetBrowser?.close();void provider.then(p=>p.signOut());};
  } else {
  async function prepareSetup(raw){try{prepare.disabled=true;enter.disabled=true;await libraries;const validated=window.SCBDIRECTCore.config(JSON.parse(raw));await window.SCBDirectGoogle.prepare(validated,{onData:data=>{catalog=data;deliver();tellHub();refresh.disabled=!data;if(!data&&active==="barcode.html"){pendingBarcode=selected;showCompanyLogin();}if(data&&remember.checked&&validated.format==="master-v1"){try{const minimal={format:validated.format,clientId:validated.clientId,sourceId:validated.sourceId,ownerEmail:validated.ownerEmail,minItems:validated.minItems};localStorage.setItem(PROFILE_KEY,JSON.stringify(minimal));localStorage.setItem("SCBarcodezyWorkspace","internal");}catch{}}if(data){loginHint.hidden=true;if(pendingBarcode!==null){const next=pendingBarcode;pendingBarcode=null;open("barcode.html",next);}}},onStatus:s=>{formStatus.textContent=s;}});input.value="";input.hidden=true;prepare.hidden=true;enter.disabled=false;leave.disabled=false;formStatus.textContent="พร้อมยืนยันบัญชีบริษัท · อ่านอย่างเดียว";}catch(e){input.hidden=false;prepare.hidden=false;formStatus.textContent="ตั้งค่าไม่สำเร็จ: "+e.message;}finally{prepare.disabled=false;}}
  prepare.onclick=()=>prepareSetup(input.value);
@@ -124,7 +130,7 @@ if(company){
  hubSignOut=leave.onclick=()=>{pendingBarcode=null;loginHint.hidden=true;if(window.SCBDirectGoogle)window.SCBDirectGoogle.signOut();catalog=null;deliver();tellHub();};
  }
  // Guard against expired or stale catalog even if the source refresh fails while this tab is idle.
- setInterval(()=>{if(catalog&&(Date.now()>=catalog.expiresAt||Date.now()-Date.parse(catalog.checkedAt)>=900000)){catalog=null;deliver();tellHub();if(active==="barcode.html"){pendingBarcode=selected;showCompanyLogin();}formStatus.textContent="ข้อมูลหมดอายุ โปรดเข้าสู่ระบบ/ตรวจข้อมูลอีกครั้ง";}},1000);
+ setInterval(()=>{if(catalog&&(Date.now()>=catalog.expiresAt||Date.now()-Date.parse(catalog.checkedAt)>=900000)){catalog=null;sheetBrowser?.close();sheetOwner=false;block.classList.remove("sheet-owner-panel");deliver();tellHub();if(active==="barcode.html"){pendingBarcode=selected;showCompanyLogin();}formStatus.textContent="ข้อมูลหมดอายุ โปรดเข้าสู่ระบบ/ตรวจข้อมูลอีกครั้ง";}},1000);
 }
 // Warm other tools on idle without delaying first barcode work.
 function warm(){for(const name of Object.keys(tools))make(name);}
