@@ -3,6 +3,7 @@
 "use strict";
 const query=new URLSearchParams(location.search),mode=query.get("workspace"),company=mode==="direct-company-pilot",requestedBarcode=company&&query.get("open")==="barcode",requestedMode=query.get("mode")==="batch"?"batch":"single";if(mode!=="direct-preview"&&!company)return;
 const hubBridge=company&&query.get("hub")==="sccustom",hubOrigins=new Set(["https://sccustom.vercel.app","https://somchais1113-ui.github.io"]);let hubPeer=null,hubNonce="",hubOrigin="",showMaster=()=>{},hubSignOut=()=>{},ssoTicket=()=>{},ssoDenied=()=>{},ssoCanManage=false;const ssoMode=hubBridge&&query.get("auth")==="sso";
+if(ssoMode&&location.origin==="https://barcodezyofficial-git-feat-company-sso-gate-0db495-somchai-work.vercel.app")hubOrigins.add("https://sccustom-git-feat-company-single-login-pilot-somchai-work.vercel.app");
 function tellHub(){if(hubPeer&&hubOrigin&&hubNonce)hubPeer.postMessage({type:"SCB_HUB_STATUS",nonce:hubNonce,ready:!!catalog},hubOrigin);}
 const tools={"barcode.html":"Barcode Generator","studio.html":"Template Studio","carton.html":"Carton Studio","sticker.html":"Sticker Studio"};
 const frames=new Map(), panel=document.createElement("section"), head=document.createElement("header"), back=document.createElement("button"), status=document.createElement("span"), badge=document.createElement("div");
