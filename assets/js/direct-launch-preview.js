@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const query=new URLSearchParams(location.search),mode=query.get("workspace"),company=mode==="direct-company-pilot",requestedBarcode=company&&query.get("open")==="barcode",requestedMode=query.get("mode")==="batch"?"batch":"single";if(mode!=="direct-preview"&&!company)return;
-const hubBridge=company&&query.get("hub")==="sccustom",hubOrigins=new Set(["https://sccustom.vercel.app","https://somchais1113-ui.github.io"]);let hubPeer=null,hubNonce="",hubOrigin="",showMaster=()=>{},hubSignOut=()=>{},ssoTicket=()=>{},ssoCanManage=false;const ssoMode=hubBridge&&query.get("auth")==="sso";
+const hubBridge=company&&query.get("hub")==="sccustom",hubOrigins=new Set(["https://sccustom.vercel.app","https://somchais1113-ui.github.io"]);let hubPeer=null,hubNonce="",hubOrigin="",showMaster=()=>{},hubSignOut=()=>{},ssoTicket=()=>{},ssoDenied=()=>{},ssoCanManage=false;const ssoMode=hubBridge&&query.get("auth")==="sso";
 function tellHub(){if(hubPeer&&hubOrigin&&hubNonce)hubPeer.postMessage({type:"SCB_HUB_STATUS",nonce:hubNonce,ready:!!catalog},hubOrigin);}
 const tools={"barcode.html":"Barcode Generator","studio.html":"Template Studio","carton.html":"Carton Studio","sticker.html":"Sticker Studio"};
 const frames=new Map(), panel=document.createElement("section"), head=document.createElement("header"), back=document.createElement("button"), status=document.createElement("span"), badge=document.createElement("div");
@@ -29,6 +29,7 @@ if(hubBridge)window.addEventListener("message",e=>{
  else if(e.data.action==="barcode")open("barcode.html",e.data.mode==="batch"?"batch":"single");
  else if(e.data.action==="signout")hubSignOut();
  else if(ssoMode&&e.data.action==="sso.ticket"&&/^[a-f0-9]{64}$/.test(e.data.ticket||""))ssoTicket(e.data.ticket);
+ else if(ssoMode&&e.data.action==="sso.denied")ssoDenied(e.data.reason);
 });
 function updateBadge(){badge.textContent=(company?"COMPANY DIRECT PILOT · ":"DIRECT WORKSPACE · TEST ONLY · ")+"พร้อม "+[...frames.values()].filter(x=>x.ready).length+"/4 เครื่องมือ";}
 function make(name){
@@ -109,6 +110,7 @@ if(company){
   }));
   void provider.catch(()=>{badge.textContent="Single Login ยังไม่พร้อม · ไม่มีข้อมูลบริษัท";});
   ssoTicket=ticket=>{void provider.then(p=>p.connect(ticket)).catch(()=>{});};
+  ssoDenied=reason=>{const msg=reason==="public"?"บัญชีนี้ยังไม่ได้รับสิทธิ์ Master บริษัท · ใช้งานฐาน Guest ได้":"Single Login ยังไม่พร้อม · ข้อมูลบริษัทถูกระงับ";badge.textContent=msg;formStatus.textContent=msg;if(reason==="public"&&pendingBarcode!==null){const m=pendingBarcode;pendingBarcode=null;location.assign("barcode.html?workspace=guest"+(m==="batch"?"&mode=batch":""));}};
   refresh.onclick=()=>{if(ssoCanManage)void provider.then(p=>p.refresh());};
   hubSignOut=leave.onclick=()=>{pendingBarcode=null;void provider.then(p=>p.signOut());};
  } else {
