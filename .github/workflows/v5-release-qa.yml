@@ -14,7 +14,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Static release checks
-        run: node tests/v5-release.cjs
+        run: |
+          node tests/v5-release.cjs
+          node tests/company-sso-gateway.cjs
       - name: Install isolated QA dependencies
         run: npm install --no-save --package-lock=false playwright@1.51.1 jsdom@26.1.0 @napi-rs/canvas@0.1.70
       - name: Install Chromium
@@ -27,6 +29,7 @@ jobs:
           node tests/direct-sheets-core.cjs
           node tests/direct-company-pilot.cjs
           node tests/direct-master-pilot.cjs
+          node tests/company-sso-browser.cjs
       - name: Existing production engine checks
         run: |
           node tests/regression.cjs

@@ -1,0 +1,24 @@
+const assert=require("node:assert/strict"),{chromium}=require("playwright"),fx=require("./direct-master-fixture.cjs");
+const root=process.env.DIRECT_TEST_URL||"http://127.0.0.1:8765/";
+(async()=>{const b=await chromium.launch();try{
+ const context=await b.newContext(),parent=await context.newPage(),parentOrigin="https://sccustom.vercel.app",engineOrigin=new URL(root).origin,gatewayUrl="https://script.google.com/a/macros/dhas.com/s/SYNTHETIC_COMPANY_GATEWAY_12345/exec",nonce="a".repeat(32),ticket="b".repeat(64),session="c".repeat(64);
+ const ptr=fx.core.masterPointer(fx.log(),[fx.core.masterHeaders],{minItems:100}),catalog=fx.core.masterBuild(fx.rows,ptr);delete catalog.itemList;
+ let requests=[],oauth=0;
+ await context.route(parentOrigin+"/sso-test",r=>r.fulfill({contentType:"text/html",body:`<button id="open">Open</button><script>window.messages=[];window.addEventListener("message",e=>{if(e.origin===${JSON.stringify(engineOrigin)}&&e.source===window.child)window.messages.push(e.data)});document.querySelector("#open").onclick=()=>window.child=window.open(${JSON.stringify(root+"?workspace=direct-company-pilot&hub=sccustom&auth=sso")},"SCBarcodezyCompanyWorkspace");window.send=(action,extra)=>window.child.postMessage({type:"SCB_HUB_COMMAND",nonce:${JSON.stringify(nonce)},action,...extra},${JSON.stringify(engineOrigin)});</script>`}));
+ await context.route(root+"assets/js/company-sso-config.js",r=>r.fulfill({contentType:"text/javascript",body:"export const COMPANY_SSO_PILOT_URL="+JSON.stringify(gatewayUrl)+";"}));
+ await context.route("https://accounts.google.com/gsi/client",r=>{oauth++;return r.abort();});
+ await context.route(gatewayUrl,r=>r.fulfill({contentType:"text/html",body:`<script>const channel="barcodezy.company.sso.v1",origin=${JSON.stringify(engineOrigin)},catalog=${JSON.stringify(catalog)};function reply(m){window.top.postMessage({channel,...m},origin)}window.addEventListener("message",e=>{if(e.source!==window.top||e.origin!==origin||e.data?.channel!==channel)return;const m=e.data;let result={ok:false,error:{code:"FORBIDDEN"}};if(m.action==="catalog.redeem"&&m.ticket===${JSON.stringify(ticket)})result={ok:true,data:{session:${JSON.stringify(session)},expiresAt:Date.now()+1800000,canManage:false,catalog}};if(m.action==="auth.logout"&&m.session===${JSON.stringify(session)})result={ok:true,data:{signedOut:true}};reply({type:"response",id:m.id,result});});reply({type:"ready"});</script>`}));
+ await parent.goto(parentOrigin+"/sso-test");const [child]=await Promise.all([parent.waitForEvent("popup"),parent.locator("#open").click()]);
+ await child.locator("#direct-preview-badge").waitFor();await parent.evaluate(()=>window.send("hello",{}));await parent.waitForFunction(()=>window.messages.some(x=>x.ready===false));await parent.evaluate(()=>window.send("barcode",{mode:"batch"}));assert.equal(await child.locator("#direct-preview-panel").isHidden(),true);
+ await parent.evaluate(t=>window.send("sso.ticket",{ticket:t}),ticket);
+ await child.waitForFunction(()=>document.querySelector("#direct-preview-panel")?.dataset.mode==="batch"&&!document.querySelector("#direct-preview-panel").hidden);
+ const frame=child.frameLocator('iframe[title="Barcode Generator — test"]');
+ await frame.locator("#directCatalogStatus").filter({hasText:"100 สินค้า"}).waitFor();
+ assert.equal(await child.getByRole("button",{name:"เข้าสู่ระบบบริษัท",exact:true}).isHidden(),true);
+ assert.equal(await child.getByRole("button",{name:"☰ Barcodezy Master"}).isHidden(),true,"read-only user sees no admin Master");
+ await frame.locator("#batchGtin13List").fill("000001\t000002");await frame.locator("#directBatchStatus").filter({hasText:"2 รายการ · ผ่าน 2 · ระงับ 0"}).waitFor();assert.equal(await frame.locator("#batchQtyList").inputValue(),"1\n2");
+ await parent.waitForFunction(()=>window.messages.some(x=>x.ready===true));assert.ok((await parent.evaluate(()=>window.messages)).every(x=>Object.keys(x).sort().join(",")==="nonce,ready,type"));
+ assert.equal(oauth,0,"Single Login does not load Google Sheets OAuth");
+ await parent.evaluate(()=>window.send("signout",{}));await child.locator("#direct-preview-panel").waitFor({state:"hidden"});await parent.waitForFunction(()=>window.messages.at(-1)?.ready===false);
+ console.log("COMPANY SSO BROWSER PILOT: original DHAS login handoff via one-time ticket; no Sheets OAuth popup; read-only data ready, admin controls hidden, batch works, signout clears; synthetic gateway.");
+ }finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1});
